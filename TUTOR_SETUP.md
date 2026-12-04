@@ -96,3 +96,18 @@ micrófono del navegador.
 El servidor solo escucha en `127.0.0.1` (nadie de fuera de tu ordenador puede usarlo) y
 solo acepta peticiones de `localhost` y de las webs de Cloudflare Pages de este proyecto
 (o las que añadas con `--origins`).
+
+## Acceso directo en el escritorio (Windows)
+
+Una sola vez: haz doble clic en `scripts\windows\crear-acceso-directo.bat`. Aparece en tu
+escritorio el icono **Ruta B1**.
+
+Desde entonces, doble clic en **Ruta B1** y:
+
+1. abre Ollama si no estaba abierto,
+2. arranca el tutor (Whisper + Kokoro) en una ventana minimizada «Ruta B1 - tutor»
+   (la primera vez instala lo que falte con `pip`),
+3. abre la app en el navegador, directamente en **Hablar**.
+
+Para apagar el tutor, cierra la ventana «Ruta B1 - tutor». La web que se abre se cambia
+en la primera línea de `scripts\windows\iniciar-ruta-b1.ps1`.
