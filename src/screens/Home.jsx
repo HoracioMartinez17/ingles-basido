@@ -110,6 +110,46 @@ function ReviewStep({ review }) {
   );
 }
 
+function Dialogue({ lines }) {
+  const [showSpanish, setShowSpanish] = useState(false);
+  return (
+    <div className="mt-6">
+      <div className="flex items-center justify-between mb-2">
+        <p className="font-semibold text-gray-800 dark:text-gray-100">
+          Lee el diálogo en inglés
+        </p>
+        <button
+          type="button"
+          className="text-sm text-blue-600 dark:text-blue-300 hover:underline"
+          onClick={() => setShowSpanish((v) => !v)}
+        >
+          {showSpanish ? "Ocultar traducción" : "Ver traducción"}
+        </button>
+      </div>
+      <ul className="space-y-2">
+        {lines.map((line, i) => (
+          <li
+            key={i}
+            className={`p-3 rounded-lg ${
+              line.isLearner
+                ? "bg-blue-50 dark:bg-slate-700 ml-6"
+                : "bg-gray-50 dark:bg-slate-900 mr-6"
+            }`}
+          >
+            <span className="text-xs font-bold text-gray-500 dark:text-gray-400">
+              {line.speaker}
+            </span>
+            <p className="text-gray-800 dark:text-gray-100">{line.en}</p>
+            {showSpanish && (
+              <p className="text-sm text-gray-500 dark:text-gray-400">{line.es}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function MissionStep({ mission: missionApi }) {
   const { mission, complete } = missionApi;
   const [shown, setShown] = useState({});
@@ -119,13 +159,34 @@ function MissionStep({ mission: missionApi }) {
 
   return (
     <div>
+      {mission.level && (
+        <span className="inline-block mb-2 px-2 py-0.5 text-xs font-bold rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-100">
+          Nivel {mission.level}
+        </span>
+      )}
       <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-        {mission.emoji} {mission.title}
+        {mission.emoji ? `${mission.emoji} ` : ""}
+        {mission.title}
       </h3>
       <p className="text-gray-700 dark:text-gray-300 mt-2">{mission.situation}</p>
 
+      {mission.canDo?.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">
+            Al terminar:
+          </p>
+          <ul className="text-sm text-gray-700 dark:text-gray-200 list-disc ml-5">
+            {mission.canDo.map((item) => (
+              <li key={item.id}>{item.text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {mission.dialogue?.length > 0 && <Dialogue lines={mission.dialogue} />}
+
       <p className="mt-6 mb-3 font-semibold text-gray-800 dark:text-gray-100">
-        Piensa cómo lo dirías tú y después destapa cada pieza:
+        Ahora, desde el español: piensa cómo lo dirías tú y destapa cada pieza:
       </p>
       <ul className="space-y-3">
         {mission.lines.map((line, i) => (

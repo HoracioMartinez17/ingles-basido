@@ -1,14 +1,16 @@
 // CONTROLLER: "Tu sesión de hoy". Combina repasos pendientes, la siguiente misión
 // y un ejercicio de producción escrita en una sola sesión diaria guiada.
 //
-// Las fuentes de contenido entran por parámetros para poder conectar el futuro
-// currículo (niveles y misiones) sin tocar la pantalla:
-//   phrases:  [{ id, english, spanish, pronunciation?, audio?, tip? }]
-//   missions: [{ id, title, emoji?, situation, goal?, lines: [{ label?, english, spanish, pronunciation? }] }]
+// Las fuentes de contenido entran por parámetros (por defecto, el temario A1→B1):
+//   phrases:  [{ id, english, spanish, pronunciation?, audio?, tip?, unit? }]
+//   missions: [{ id, title, emoji?, situation, goal?, level?, unitId?, canDo?: [{ id, text }],
+//                dialogue?: [{ speaker, en, es, isLearner }],
+//                lines: [{ label?, english, spanish, pronunciation? }] }]
 // El progreso (repaso SM-2 y errores) se lee y escribe en ProgressContext.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import defaultPhrases from "../data/phrases";
 import conversationCourse from "../data/conversationCourse";
+import { units } from "../data/curriculum";
 import { checkAnswer } from "../lib/answerCheck";
 import { useProgress } from "../context/ProgressContext";
 
@@ -45,6 +47,41 @@ export const courseMissions = conversationCourse.map((block) => ({
   goal: block.useCase,
   lines: block.blocks,
 }));
+
+// Roles que interpreta el alumno en los diálogos del temario
+const LEARNER_SPEAKERS = ["Waiter", "You"];
+
+// Misiones del temario, en orden A1 → A2 → B1
+export const curriculumMissions = units.flatMap((unit) =>
+  unit.missions.map((mission) => {
+    const dialogue = (mission.listen?.dialogue || []).map((line) => ({
+      ...line,
+      isLearner: LEARNER_SPEAKERS.includes(line.speaker),
+    }));
+    const lines = [
+      ...dialogue
+        .filter((line) => line.isLearner)
+        .map((line) => ({ label: "Tu parte del diálogo", english: line.en, spanish: line.es })),
+      ...(mission.structure?.examples || []).map((example) => ({
+        label: mission.structure.pattern,
+        english: example.en,
+        spanish: example.es,
+      })),
+    ];
+    const seen = new Set();
+    return {
+      id: mission.id,
+      title: mission.title,
+      situation: mission.situation,
+      goal: mission.structure?.explanation || null,
+      level: unit.level,
+      unitId: unit.id,
+      canDo: unit.canDo.map((text, index) => ({ id: `${unit.id}-cd${index + 1}`, text })),
+      dialogue,
+      lines: lines.filter((line) => !seen.has(line.english) && seen.add(line.english)),
+    };
+  }),
+);
 
 function todayKey(date = new Date()) {
   const y = date.getFullYear();
@@ -118,10 +155,15 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
     });
   };
 
-  (mission?.lines || []).filter(isProducible).forEach((line, index) => {
+  // Deja sitio para al menos dos frases falladas o nuevas
+  const missionLines = (mission?.lines || [])
+    .filter(isProducible)
+    .slice(0, Math.max(1, productionCount - 2));
+  missionLines.forEach((line, index) => {
     production.push({
       key: `${mission.id}-${index}`,
       phraseId: null,
+      missionId: mission.id,
       prompt: line.spanish,
       answers: [line.english],
       hint: line.label || null,
@@ -132,6 +174,11 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
   erroredIds.slice(0, 2).forEach((id) => pushPhrase(byId.get(id)));
 
   const unseen = phrases.filter((p) => getDueAt(p) == null);
+  // Primero las frases nuevas de la unidad de la misión
+  unseen.sort(
+    (a, b) =>
+      Number(b.unit === mission?.unitId) - Number(a.unit === mission?.unitId) || a.id - b.id,
+  );
   for (const phrase of unseen) {
     if (production.length >= productionCount) break;
     pushPhrase(phrase);
@@ -162,7 +209,7 @@ function loadPlan(options) {
 
 export function useDailySession({
   phrases = defaultPhrases,
-  missions = courseMissions,
+  missions = curriculumMissions.length ? curriculumMissions : courseMissions,
   reviewLimit = 8,
   productionCount = 6,
 } = {}) {
@@ -253,9 +300,24 @@ export function useDailySession({
     if (!currentProduction || !lastCheck) return;
     const entry = {
       key: currentProduction.key,
+      missionId: currentProduction.missionId ?? null,
       verdict: lastCheck.verdict,
       given: lastCheck.given,
     };
+
+    // Al cerrar la producción, la misión cuenta como evidencia de sus «Puedo…»:
+    // éxito si escribió bien al menos el 70 % de sus piezas.
+    const isLast = plan.progress.production.index + 1 >= plan.production.length;
+    if (isLast && mission?.canDo?.length) {
+      const missionResults = [...plan.progress.production.results, entry].filter(
+        (r) => r.missionId === mission.id,
+      );
+      if (missionResults.length) {
+        const ok = missionResults.filter((r) => r.verdict !== "wrong").length;
+        const success = ok / missionResults.length >= 0.7;
+        mission.canDo.forEach((item) => progress.recordCanDo(item.id, success));
+      }
+    }
     setLastCheck(null);
     updateProgress("production", (state) => ({
       index: state.index + 1,
