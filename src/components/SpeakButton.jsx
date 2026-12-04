@@ -1,12 +1,18 @@
 // VIEW: Botón pequeño de "escuchar" para una línea en inglés (diálogos, piezas, ejemplos).
 import { useEffect, useId, useState } from "react";
 import Icon from "./ui/Icon";
-import { play, stop, subscribe } from "../lib/player";
+import { getRate, play, stop, subscribe, subscribeRate } from "../lib/player";
 
 export function usePlayingToken() {
   const [token, setToken] = useState(null);
   useEffect(() => subscribe(setToken), []);
   return token;
+}
+
+export function usePlaybackRate() {
+  const [rate, setRateState] = useState(getRate);
+  useEffect(() => subscribeRate(setRateState), []);
+  return rate;
 }
 
 export default function SpeakButton({ text, speaker, url, className = "", label }) {

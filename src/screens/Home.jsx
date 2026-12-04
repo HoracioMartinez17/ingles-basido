@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import AudioPlayer from "../components/AudioPlayer";
-import SpeakButton, { usePlayingToken } from "../components/SpeakButton";
-import { play, stop } from "../lib/player";
+import SpeakButton, { usePlaybackRate, usePlayingToken } from "../components/SpeakButton";
+import { SPEED_OPTIONS, play, playSequence, setRate, stop } from "../lib/player";
 import Icon from "../components/ui/Icon";
 import LevelPill from "../components/ui/LevelPill";
 import TopicScene from "../components/illustrations/TopicScene";
@@ -157,24 +157,21 @@ function Dialogue({ lines }) {
   const [showText, setShowText] = useState(true);
   const [activeLine, setActiveLine] = useState(null);
   const playing = usePlayingToken();
-  const playingAll = typeof playing === "string" && playing.startsWith(DIALOGUE_TOKEN);
+  const rate = usePlaybackRate();
+  const playingAll = playing === DIALOGUE_TOKEN;
 
   // Para al salir de la pantalla
   useEffect(() => () => stop(), []);
 
-  const playAll = async () => {
+  const playAll = () => {
     if (playingAll) {
       stop();
-      setActiveLine(null);
       return;
     }
-    for (let i = 0; i < lines.length; i++) {
-      setActiveLine(i);
-      const finished = await play(lines[i].en, { speaker: lines[i].speaker, token: `${DIALOGUE_TOKEN}-${i}` });
-      if (!finished) break;
-      await new Promise((r) => setTimeout(r, 350));
-    }
-    setActiveLine(null);
+    playSequence(
+      lines.map((line) => ({ text: line.en, speaker: line.speaker })),
+      { token: DIALOGUE_TOKEN, onLine: setActiveLine },
+    );
   };
 
   return (
@@ -194,10 +191,20 @@ function Dialogue({ lines }) {
           )}
         </div>
       </div>
-      <button type="button" className="btn-ink mb-5 w-full sm:w-auto" onClick={playAll}>
-        <Icon name={playingAll ? "pause" : "play"} size={18} filled={!playingAll} strokeWidth={playingAll ? 3 : 2} />
-        {playingAll ? "Parar" : "Escuchar el diálogo"}
-      </button>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-ink flex-1 sm:flex-none" onClick={playAll}>
+          <Icon name={playingAll ? "pause" : "play"} size={18} filled={!playingAll} strokeWidth={playingAll ? 3 : 2} />
+          {playingAll ? "Parar" : "Escuchar el diálogo"}
+        </button>
+        <button
+          type="button"
+          className="chip tabular-nums"
+          onClick={() => setRate(SPEED_OPTIONS[(SPEED_OPTIONS.indexOf(rate) + 1) % SPEED_OPTIONS.length])}
+          aria-label={`Velocidad ${rate}×. Cambiar velocidad`}
+        >
+          {rate}×
+        </button>
+      </div>
       <ul className="space-y-3">
         {lines.map((line, i) => (
           <li key={i} className={`flex items-end gap-2.5 ${line.isLearner ? "flex-row-reverse" : ""}`}>

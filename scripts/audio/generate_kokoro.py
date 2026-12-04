@@ -144,12 +144,13 @@ def main() -> None:
     log(f"{len(wanted)} textos con voz · {len(pending)} por generar")
 
     if args.prune:
-        removed = 0
-        for p in OUT_DIR.glob("*/*.mp3"):
-            if f"{p.parent.name}/{p.stem}" not in wanted:
+        unused = [p for p in OUT_DIR.glob("*/*.mp3") if f"{p.parent.name}/{p.stem}" not in wanted]
+        if args.dry_run:
+            log(f"Se borrarían {len(unused)} audios sin uso")
+        else:
+            for p in unused:
                 p.unlink()
-                removed += 1
-        log(f"Borrados {removed} audios sin uso")
+            log(f"Borrados {len(unused)} audios sin uso")
 
     if args.dry_run:
         for item in pending[:30]:

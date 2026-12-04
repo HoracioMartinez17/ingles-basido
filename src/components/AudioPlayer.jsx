@@ -3,15 +3,13 @@
 // o la voz del navegador si todavía no hay archivo.
 import { useId, useState } from "react";
 import Icon from "./ui/Icon";
-import { play, stop } from "../lib/player";
-import { usePlayingToken } from "./SpeakButton";
-
-const SPEED_OPTIONS = [0.75, 0.85, 1, 1.15, 1.25];
+import { SPEED_OPTIONS, play, setRate, stop } from "../lib/player";
+import { usePlaybackRate, usePlayingToken } from "./SpeakButton";
 
 export default function AudioPlayer({ audioUrl, phraseText, speaker }) {
   const token = useId();
   const isPlaying = usePlayingToken() === token;
-  const [playbackRate, setPlaybackRate] = useState(0.85);
+  const playbackRate = usePlaybackRate();
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
 
   const url =
@@ -21,7 +19,7 @@ export default function AudioPlayer({ audioUrl, phraseText, speaker }) {
   const handlePlayPause = () => {
     if (!canPlay) return;
     if (isPlaying) stop();
-    else play(phraseText, { url, speaker, rate: playbackRate, token });
+    else play(phraseText, { url, speaker, token });
   };
 
   return (
@@ -53,7 +51,7 @@ export default function AudioPlayer({ audioUrl, phraseText, speaker }) {
                 type="button"
                 key={speed}
                 onClick={() => {
-                  setPlaybackRate(speed);
+                  setRate(speed);
                   setShowSpeedMenu(false);
                 }}
                 className={`h-9 rounded-full px-3 text-[13px] font-bold tabular-nums ${

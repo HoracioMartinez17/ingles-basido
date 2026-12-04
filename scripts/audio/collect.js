@@ -7,6 +7,8 @@ import phrases from "../../src/data/phrases.js";
 import conversationCourse from "../../src/data/conversationCourse.js";
 import tricks from "../../src/data/tricks.js";
 import { units, levelChecks } from "../../src/data/curriculum.js";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   DEFAULT_VOICE,
   OTHER_VOICE,
@@ -95,8 +97,16 @@ const list = [...items.values()];
 if (process.argv.includes("--summary")) {
   const byVoice = {};
   for (const item of list) byVoice[item.voice] = (byVoice[item.voice] || 0) + 1;
-  console.log(`${list.length} audios`);
+  const manifestUrl = new URL("../../src/data/audioManifest.json", import.meta.url);
+  const ttsDir = fileURLToPath(new URL("../../public/audio/tts/", import.meta.url));
+  const listed = new Set(JSON.parse(fs.readFileSync(manifestUrl, "utf8")));
+  const missing = list.filter((item) => !fs.existsSync(`${ttsDir}${item.id}.mp3`));
+  const unlisted = list.filter((item) => !missing.includes(item) && !listed.has(item.id));
+  console.log(`${list.length} textos con voz · ${list.length - missing.length} con MP3 · ${missing.length} sin MP3`);
   console.table(byVoice);
+  missing.slice(0, 20).forEach((item) => console.log(`  falta: ${item.voice} · ${item.text}`));
+  if (missing.length) console.log("Ejecuta `npm run audio` para generar lo que falta.");
+  if (unlisted.length) console.log(`${unlisted.length} MP3 no están en el manifiesto: ejecuta \`npm run audio\` para actualizarlo.`);
   warnings.forEach((w) => console.warn("⚠️ ", w));
 } else {
   warnings.forEach((w) => console.error("⚠️ ", w));
