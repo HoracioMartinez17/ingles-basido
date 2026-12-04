@@ -77,7 +77,7 @@ export const units = [
         title: "Tu primer cliente del día",
         situation:
           "Son las 8 de la mañana. Llega una pareja al restaurante del hotel. Salúdalos y llévalos a una mesa.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Waiter", en: "Good morning! Welcome.", es: "¡Buenos días! Bienvenidos." },
@@ -203,7 +203,7 @@ export const units = [
         id: "a1-drinks-m1",
         title: "La mesa 4 pide bebidas",
         situation: "Tres amigos se sientan en la terraza. Toma nota de las bebidas sin olvidar ningún detalle.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Waiter", en: "What would you like to drink?", es: "¿Qué les gustaría beber?" },
@@ -323,7 +323,7 @@ export const units = [
         id: "a1-places-m1",
         title: "¿Dónde está el baño?",
         situation: "Durante el desayuno, varios huéspedes te preguntan dónde están las cosas.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Guest", en: "Excuse me, where is the toilet?", es: "Disculpe, ¿dónde está el baño?" },
@@ -382,7 +382,7 @@ export const units = [
         id: "a1-shopping-m1",
         title: "En el mercado de Londres",
         situation: "Estás de viaje en Londres y compras fruta y un bocadillo en un mercado.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Seller", en: "Hi there! What can I get you?", es: "¡Hola! ¿Qué te pongo?" },
@@ -445,7 +445,7 @@ export const units = [
         title: "Una familia con prisa",
         situation:
           "Una familia de cuatro tiene un tren en una hora. Toma el pedido, comprueba que todo va bien y retira los platos.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Waiter", en: "Good evening! Are you ready to order?", es: "¡Buenas noches! ¿Están listos para pedir?" },
@@ -567,7 +567,7 @@ export const units = [
         id: "a2-diet-m1",
         title: "Una clienta celíaca",
         situation: "Una clienta es celíaca y su hijo es alérgico a los frutos secos. Ayúdales a elegir con seguridad.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Guest", en: "I'm coeliac. Do you have gluten-free options?", es: "Soy celíaca. ¿Tienen opciones sin gluten?" },
@@ -626,7 +626,7 @@ export const units = [
         id: "a2-payment-m1",
         title: "El datáfono no funciona",
         situation: "Un huésped quiere pagar en la piscina, pero no hay cobertura para el datáfono.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Guest", en: "Can I pay in cash?", es: "¿Puedo pagar en efectivo?" },
@@ -687,7 +687,7 @@ export const units = [
         id: "a2-travel-m1",
         title: "Del aeropuerto al hotel",
         situation: "Llegas a Dublín y tienes que ir del aeropuerto al centro y hacer el check-in.",
-        skills: ["listening", "speaking", "reading"],
+        skills: ["listening", "speaking", "reading", "writing"],
         listen: {
           dialogue: [
             { speaker: "You", en: "Excuse me, how can I get to the city centre?", es: "Disculpe, ¿cómo puedo llegar al centro?" },
@@ -931,7 +931,7 @@ export const units = [
         id: "b1-recommend-m1",
         title: "¿Qué me recomienda?",
         situation: "Unos clientes no saben qué elegir y te piden consejo sobre la carta y la ciudad.",
-        skills: ["listening", "speaking"],
+        skills: ["listening", "speaking", "writing"],
         listen: {
           dialogue: [
             { speaker: "Guest", en: "What do you recommend? It's our first time here.", es: "¿Qué nos recomienda? Es nuestra primera vez aquí." },
