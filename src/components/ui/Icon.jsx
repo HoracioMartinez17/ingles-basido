@@ -26,6 +26,10 @@ const PATHS = {
   refresh: "M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4",
   target: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8M12 11.5v1",
   lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6Z",
+  send: "M4 12 20 4l-4 16-4-7Zm8 1 8-9",
+  stop: "M7 7h10v10H7Z",
+  sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
+  translate: "M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 7M11 5c-.5 3-3 6-6.5 7.5M13 21l4-9 4 9M14.5 18h5",
 };
 
 export default function Icon({ name, size = 22, className = "", strokeWidth = 2, filled = false }) {

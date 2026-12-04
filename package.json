@@ -11,7 +11,8 @@
     "audio": "python scripts/audio/generate_kokoro.py",
     "audio:check": "node scripts/audio/collect.js --summary",
     "import-material": "node scripts/import-material.js",
-    "import-tricks": "node scripts/import-tricks.js"
+    "import-tricks": "node scripts/import-tricks.js",
+    "tutor": "python scripts/tutor/server.py"
   },
   "dependencies": {
     "@elevenlabs/elevenlabs-js": "^2.45.0",

@@ -28,6 +28,7 @@
 import a1Units from "./curriculum/a1.js";
 import a2Units from "./curriculum/a2.js";
 import b1Units from "./curriculum/b1.js";
+import everydayUnits from "./curriculum/everyday.js";
 import levelChecks from "./curriculum/levelChecks.js";
 
 export const levels = [
@@ -66,11 +67,20 @@ export const topics = [
   { id: "plans", name: "Planes y futuro", emoji: "🗓️", area: "everyday" },
   { id: "opinions", name: "Opiniones", emoji: "💬", area: "everyday" },
   { id: "work", name: "Trabajo y aprendizaje", emoji: "💼", area: "everyday" },
+  { id: "social", name: "Gente y conversación", emoji: "🗣️", area: "everyday" },
 ];
 
 export const skills = ["listening", "reading", "speaking", "writing"];
 
-export const units = [...a1Units, ...a2Units, ...b1Units];
+// Cada nivel: unidades base + unidades de vida cotidiana (familia, aficiones, small talk, teléfono…)
+export const units = [
+  ...a1Units,
+  ...everydayUnits.A1,
+  ...a2Units,
+  ...everydayUnits.A2,
+  ...b1Units,
+  ...everydayUnits.B1,
+];
 
 export { levelChecks };
 

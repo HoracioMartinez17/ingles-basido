@@ -24,6 +24,7 @@ export const TOPIC_COLORS = {
   plans: ["#dbf3e6", "#bfe9d2"],
   opinions: ["#fff0c4", "#ffe39a"],
   work: ["#e5eaf1", "#d2d9e3"],
+  social: ["#e3ecff", "#cbdcff"],
 };
 
 const Shadow = ({ cx, cy, rx, ry = 6 }) => (
@@ -51,6 +52,26 @@ const Star = ({ x, y, r = 9, fill }) => {
 };
 
 const SCENES = {
+  // Dos personas charlando: una pregunta, la otra responde
+  social: () => (
+    <>
+      <Bubble x={44} y={22} w={112} h={46} fill={WHITE} />
+      <rect x="62" y="38" width="62" height="7" rx="3.5" fill={INK} />
+      <rect x="62" y="50" width="40" height="6" rx="3" fill={STEEL} />
+      <text x="138" y="54" fontFamily="Figtree, sans-serif" fontWeight="800" fontSize="20" fill={BLUE}>?</text>
+      <Bubble x={170} y={40} w={112} h={46} fill={AMBER} tail="right" />
+      <rect x="186" y="56" width="70" height="7" rx="3.5" fill={INK} />
+      <rect x="186" y="68" width="50" height="6" rx="3" fill={WHITE} />
+      <Shadow cx={100} cy={192} rx={44} />
+      <path d="M62 192 a38 40 0 0 1 76 0 Z" fill={GREEN} />
+      <circle cx="100" cy="122" r="22" fill={SKIN} />
+      <path d="M77 118 a23 23 0 0 1 46 -4 q-14 -8 -24 2 q-10 -6 -22 2Z" fill={INK} />
+      <Shadow cx={224} cy={192} rx={44} />
+      <path d="M186 192 a38 40 0 0 1 76 0 Z" fill={RED} />
+      <circle cx="224" cy="128" r="22" fill="#c98a63" />
+      <path d="M200 126 a24 24 0 0 1 48 0 v18 q-6 -10 -6 -22 q-18 -4 -36 0 q0 12 -6 22 Z" fill="#5a3a26" />
+    </>
+  ),
   restaurant: () => (
     <>
       <line x1="160" y1="0" x2="160" y2="40" stroke={INK} strokeWidth="2" />

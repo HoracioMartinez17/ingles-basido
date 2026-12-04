@@ -110,6 +110,11 @@ function ReviewStep({ review }) {
         <>
           <div className="mt-6 rounded-2xl bg-brand-soft p-5">
             <p className="text-[22px] font-bold text-brand-ink">{current.english}</p>
+            {current.source === "talk" && current.tip && (
+              <p className="mt-2 text-[15px] text-ink/80">
+                <span className="font-bold">De tus conversaciones:</span> {current.tip}
+              </p>
+            )}
             {current.pronunciation && (
               <p className="mt-1 flex items-center gap-2 text-muted">
                 <Icon name="speak" size={18} /> {current.pronunciation}
@@ -492,6 +497,7 @@ function SessionComplete({ summary, onRestart }) {
 }
 
 const TOOLS = [
+  { to: "/hablar", icon: "speak", label: "Hablar con el tutor", text: "Conversación libre con tu IA local" },
   { to: "/ruta", icon: "route", label: "Mi ruta", text: "Todas las misiones A1 → B1" },
   { to: "/study", icon: "cards", label: "Repasar", text: "Tarjetas por mazos" },
   { to: "/conversation-course", icon: "chat", label: "Conversación", text: "Piezas para no bloquearte" },

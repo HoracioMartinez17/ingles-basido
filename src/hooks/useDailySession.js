@@ -13,6 +13,7 @@ import conversationCourse from "../data/conversationCourse";
 import { units } from "../data/curriculum";
 import { checkAnswer } from "../lib/answerCheck";
 import { useProgress } from "../context/ProgressContext";
+import { getTalkPieces } from "../lib/talkStore";
 
 const SESSION_KEY = "english-waiter-daily-session-v1";
 export const MISSIONS_DONE_KEY = "english-waiter-missions-done-v1";
@@ -232,12 +233,14 @@ function loadPlan(options) {
 
 export function useDailySession({
   phrases = defaultPhrases,
-  pieces = missionPieces,
+  pieces: piecesParam,
   missions = curriculumMissions.length ? curriculumMissions : courseMissions,
   reviewLimit = 8,
   productionCount = 6,
 } = {}) {
   const progress = useProgress();
+  // Piezas de misión + frases corregidas en las conversaciones con el tutor
+  const pieces = useMemo(() => piecesParam || [...missionPieces, ...getTalkPieces()], [piecesParam]);
   const [plan, setPlan] = useState(() =>
     loadPlan({ phrases, pieces, missions, reviewLimit, productionCount, progress }),
   );

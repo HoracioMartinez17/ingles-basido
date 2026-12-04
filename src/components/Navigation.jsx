@@ -9,11 +9,12 @@ const THEME_STORAGE_KEY = "english-waiter-theme";
 const PRIMARY = [
   { path: "/", icon: "today", label: "Hoy" },
   { path: "/ruta", icon: "route", label: "Mi ruta" },
+  { path: "/hablar", icon: "speak", label: "Hablar" },
   { path: "/study", icon: "cards", label: "Repasar" },
-  { path: "/phrases", icon: "book", label: "Frases" },
 ];
 
 const SECONDARY = [
+  { path: "/phrases", icon: "book", label: "Frases", text: "Catálogo de frases con audio" },
   { path: "/conversation-course", icon: "chat", label: "Conversación", text: "Piezas para no bloquearte" },
   { path: "/tricks", icon: "bulb", label: "Trucos", text: "Patrones de gramática" },
   { path: "/exam", icon: "target", label: "Examen", text: "Ponte a prueba" },
