@@ -28,6 +28,12 @@ Write-Host ""
 Write-Host "  Ruta B1 - preparando tu tutor" -ForegroundColor Cyan
 Write-Host ""
 
+# ---------- 0. Actualizar el proyecto (si hay Git) ----------
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    git pull --ff-only --quiet 2>$null
+    if ($LASTEXITCODE -eq 0) { Write-Host "  [ok] Proyecto al día" -ForegroundColor Green }
+}
+
 # ---------- 1. Ollama ----------
 if (Test-Url "http://127.0.0.1:11434/api/tags") {
     Write-Host "  [ok] Ollama ya estaba en marcha" -ForegroundColor Green
