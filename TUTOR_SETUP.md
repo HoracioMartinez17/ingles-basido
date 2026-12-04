@@ -33,7 +33,7 @@ La primera vez que hables, Whisper descarga su modelo (`small`, ~500 MB) y Kokor
 3. Abre la app → **Hablar**. Arriba verás: `Servidor local · gemma3:12b · Whisper · voz Kokoro`.
 
 Funciona tanto con la app en local (`npm run dev`) como con la web publicada en Cloudflare
-Pages (`*.ingles-basido.pages.dev`). Chrome puede preguntarte una vez si dejas que la web
+Pages (`ingles-basido-2zt.pages.dev` y sus vistas previas). Chrome puede preguntarte una vez si dejas que la web
 acceda a dispositivos de tu red local: di que sí. Usa Chrome, Edge o Firefox: Safari no deja
 que una web `https` hable con `localhost` (con la app en local, `npm run dev`, sí funciona).
 
@@ -76,9 +76,9 @@ micrófono del navegador.
 
 - Con la app en local (`npm run dev`) funciona sin hacer nada.
 - Desde la web publicada, Ollama tiene que permitir esa web una vez:
-  - **Windows**: `setx OLLAMA_ORIGINS "https://ingles-basido.pages.dev"` y reinicia Ollama.
-  - **macOS**: `launchctl setenv OLLAMA_ORIGINS "https://ingles-basido.pages.dev"` y reinicia Ollama.
-  - **Linux** (servicio): añade `Environment="OLLAMA_ORIGINS=https://ingles-basido.pages.dev"`
+  - **Windows**: `setx OLLAMA_ORIGINS "https://ingles-basido-2zt.pages.dev"` y reinicia Ollama.
+  - **macOS**: `launchctl setenv OLLAMA_ORIGINS "https://ingles-basido-2zt.pages.dev"` y reinicia Ollama.
+  - **Linux** (servicio): añade `Environment="OLLAMA_ORIGINS=https://ingles-basido-2zt.pages.dev"`
     con `sudo systemctl edit ollama` y reinicia.
 
   Cambia la dirección por la de tu web si es otra (la pantalla «Hablar» te la muestra).

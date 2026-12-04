@@ -46,7 +46,7 @@ KOKORO_FILES = ["kokoro-v1.0.onnx", "voices-v1.0.bin"]
 
 # Webs que pueden hablar con este servidor además de localhost.
 # Las de Cloudflare Pages del proyecto (incluidas las vistas previas de cada rama).
-DEFAULT_ORIGIN_SUFFIXES = ["ingles-basido.pages.dev"]
+DEFAULT_ORIGIN_SUFFIXES = ["ingles-basido-2zt.pages.dev", "ingles-basido.pages.dev"]
 
 MAX_UPLOAD = 25 * 1024 * 1024  # 25 MB de audio como mucho
 
