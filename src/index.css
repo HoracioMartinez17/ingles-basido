@@ -126,7 +126,7 @@ h3 {
     @apply border-ink bg-ink text-ground hover:border-ink;
   }
   .level-pill {
-    @apply inline-flex h-7 items-center rounded-full px-3 text-[13px] font-extrabold text-white;
+    @apply inline-flex h-7 items-center rounded-full px-3 text-[13px] font-extrabold;
   }
 }
 

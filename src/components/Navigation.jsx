@@ -1,5 +1,5 @@
 // VIEW: Barra superior + barra de pestañas inferior en móvil (patrón de app nativa).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import Icon from "./ui/Icon";
 import Logo from "./ui/Logo";
@@ -44,7 +44,42 @@ export default function Navigation() {
   const [dark, toggleTheme] = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
 
+  const sheetRef = useRef(null);
+  const triggerRef = useRef(null);
+
   useEffect(() => setMoreOpen(false), [location.pathname]);
+
+  // Hoja "Más" como diálogo modal: foco dentro, Tab contenido, Escape cierra y el foco vuelve al botón
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const sheet = sheetRef.current;
+    const focusables = () => Array.from(sheet?.querySelectorAll("a[href], button:not([disabled])") || []);
+    focusables()[0]?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const trigger = triggerRef.current;
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      trigger?.focus();
+    };
+  }, [moreOpen]);
 
   const inSecondary = SECONDARY.some((item) => item.path === location.pathname);
   const deskLink = ({ isActive }) =>
@@ -74,7 +109,12 @@ export default function Navigation() {
             ))}
             <button
               type="button"
-              onClick={() => setMoreOpen((v) => !v)}
+              onClick={(e) => {
+                triggerRef.current = e.currentTarget;
+                setMoreOpen((v) => !v);
+              }}
+              aria-haspopup="dialog"
+              aria-expanded={moreOpen}
               className={deskLink({ isActive: inSecondary || moreOpen })}
             >
               Más
@@ -93,15 +133,26 @@ export default function Navigation() {
 
       {/* Hoja "Más" (móvil y tablet) */}
       {moreOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-label="Más herramientas">
-          <button
-            type="button"
-            aria-label="Cerrar"
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setMoreOpen(false)}
-          />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+96px)] pt-3 shadow-lift md:inset-x-auto md:right-6 md:top-20 md:bottom-auto md:w-80 md:rounded-xl2 md:pb-3">
-            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line md:hidden" />
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={() => setMoreOpen(false)} />
+          <div
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Más herramientas"
+            className="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-surface px-4 pb-[calc(env(safe-area-inset-bottom)+96px)] pt-3 shadow-lift md:inset-x-auto md:right-6 md:top-20 md:bottom-auto md:w-80 md:rounded-xl2 md:pb-3"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <p className="px-3 font-bold">Más herramientas</p>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-sunken"
+                aria-label="Cerrar"
+              >
+                <Icon name="close" size={20} />
+              </button>
+            </div>
             <ul className="grid gap-1">
               {SECONDARY.map((item) => (
                 <li key={item.path}>
@@ -159,7 +210,12 @@ export default function Navigation() {
           <li>
             <button
               type="button"
-              onClick={() => setMoreOpen((v) => !v)}
+              onClick={(e) => {
+                triggerRef.current = e.currentTarget;
+                setMoreOpen((v) => !v);
+              }}
+              aria-haspopup="dialog"
+              aria-expanded={moreOpen}
               className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-[12px] font-semibold ${
                 inSecondary || moreOpen ? "text-ink" : "text-muted"
               }`}

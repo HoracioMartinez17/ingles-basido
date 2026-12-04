@@ -78,11 +78,12 @@ export default function AudioPlayer({ audioUrl, phraseText }) {
           disabled={!normalizedAudioUrl}
           className="h-11 rounded-full px-3 text-[14px] font-bold tabular-nums text-ink hover:bg-line disabled:opacity-40"
           aria-label="Cambiar velocidad"
+          aria-expanded={showSpeedMenu}
         >
           {playbackRate}×
         </button>
         {showSpeedMenu && (
-          <div className="absolute left-0 top-12 z-10 flex gap-1 rounded-full border border-line bg-surface p-1 shadow-lift">
+          <div className="absolute left-0 top-12 z-10 grid w-20 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-lift">
             {SPEED_OPTIONS.map((speed) => (
               <button
                 type="button"
@@ -91,7 +92,7 @@ export default function AudioPlayer({ audioUrl, phraseText }) {
                   setPlaybackRate(speed);
                   setShowSpeedMenu(false);
                 }}
-                className={`h-9 rounded-full px-3 text-[13px] font-bold tabular-nums ${
+                className={`h-9 rounded-xl px-3 text-[14px] font-bold tabular-nums ${
                   playbackRate === speed ? "bg-ink text-ground" : "text-ink hover:bg-sunken"
                 }`}
               >
