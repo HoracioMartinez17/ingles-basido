@@ -50,9 +50,9 @@ export default function Exam() {
                       : ` Las ${failed} que fallaste ya están en tus repasos.`)}
                 </p>
               </div>
-              <div className="flex gap-1.5" aria-hidden="true">
+              <div className="flex max-w-[15rem] flex-wrap gap-1" aria-hidden="true">
                 {results.answers.map((a, i) => (
-                  <span key={i} className={`h-14 w-2.5 rounded-full ${a.isCorrect ? "bg-a1" : "bg-b1"}`} />
+                  <span key={i} className={`h-3.5 w-3.5 rounded-[4px] ${a.isCorrect ? "bg-a1" : "bg-b1"}`} />
                 ))}
               </div>
             </div>
