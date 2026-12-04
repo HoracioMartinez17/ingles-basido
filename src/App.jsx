@@ -8,21 +8,24 @@ import ConversationCourse from "./screens/ConversationCourse";
 import Exam from "./screens/Exam";
 import Favorites from "./screens/Favorites";
 import { FavoritesProvider } from "./context/FavoritesContext";
+import { ProgressProvider } from "./context/ProgressContext";
 
 export default function App() {
   return (
-    <FavoritesProvider>
-      <Router>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/phrases" element={<Phrases />} />
-          <Route path="/study" element={<Study />} />
-          <Route path="/tricks" element={<Tricks />} />
-          <Route path="/conversation-course" element={<ConversationCourse />} />
-          <Route path="/exam" element={<Exam />} />
-          <Route path="/favorites" element={<Favorites />} />
-        </Routes>
-      </Router>
-    </FavoritesProvider>
+    <ProgressProvider>
+      <FavoritesProvider>
+        <Router>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/phrases" element={<Phrases />} />
+            <Route path="/study" element={<Study />} />
+            <Route path="/tricks" element={<Tricks />} />
+            <Route path="/conversation-course" element={<ConversationCourse />} />
+            <Route path="/exam" element={<Exam />} />
+            <Route path="/favorites" element={<Favorites />} />
+          </Routes>
+        </Router>
+      </FavoritesProvider>
+    </ProgressProvider>
   );
 }

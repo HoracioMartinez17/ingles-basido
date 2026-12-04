@@ -1,7 +1,9 @@
 // CONTROLLER: Hook para la lógica del modo examen (preguntas múltiples)
 import { useState, useEffect } from "react";
+import { useProgress } from "../context/ProgressContext";
 
 export const useExam = (phrases) => {
+  const { recordAnswer } = useProgress();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState([]);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -38,6 +40,14 @@ export const useExam = (phrases) => {
     if (!answered) {
       setSelectedAnswer(option);
       const isCorrect = option === examPhrase.spanish;
+
+      // Cada respuesta cuenta para el progreso global; un fallo programa un repaso.
+      recordAnswer(examPhrase.id, {
+        isCorrect,
+        source: "exam",
+        given: option,
+        expected: examPhrase.spanish,
+      });
 
       setAnswers([
         ...answers,
