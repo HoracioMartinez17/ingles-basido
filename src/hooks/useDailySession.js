@@ -5,18 +5,12 @@
 // currículo (niveles y misiones) sin tocar la pantalla:
 //   phrases:  [{ id, english, spanish, pronunciation?, audio?, tip? }]
 //   missions: [{ id, title, emoji?, situation, goal?, lines: [{ label?, english, spanish, pronunciation? }] }]
-// El progreso de repetición espaciada pasa por ./progressAdapter.
+// El progreso (repaso SM-2 y errores) se lee y escribe en ProgressContext.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import defaultPhrases from "../data/phrases";
 import conversationCourse from "../data/conversationCourse";
 import { checkAnswer } from "../lib/answerCheck";
-import {
-  getDueAt,
-  getRecentErrors,
-  gradeItem,
-  recordError,
-  storage,
-} from "./progressAdapter";
+import { useProgress } from "../context/ProgressContext";
 
 const SESSION_KEY = "english-waiter-daily-session-v1";
 const MISSIONS_DONE_KEY = "english-waiter-missions-done-v1";
@@ -59,14 +53,34 @@ function todayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+function readJson(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Almacenamiento lleno o bloqueado: la sesión sigue sin guardarse.
+  }
+}
+
+const storage = { readJson, writeJson };
+
 // Las piezas con huecos ("...") o alternativas ("a / b") no sirven para escribir
 function isProducible(line) {
   return line?.english && !line.english.includes("...") && !line.english.includes("/");
 }
 
-function buildPlan({ phrases, missions, reviewLimit, productionCount }) {
+function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }) {
   const now = Date.now();
   const byId = new Map(phrases.map((p) => [p.id, p]));
+  const getDueAt = (phrase) => progress.items[String(phrase.id)]?.srs?.dueAt ?? null;
 
   // 1. Repasos: frases vencidas + frases falladas recientemente
   const due = phrases
@@ -75,14 +89,12 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount }) {
     .sort((a, b) => a.dueAt - b.dueAt)
     .map((item) => item.phrase.id);
 
-  const erroredIds = [
-    ...new Set(
-      getRecentErrors()
-        .reverse()
-        .map((error) => error.phraseId)
-        .filter((id) => byId.has(id)),
-    ),
-  ];
+  const idByKey = new Map(phrases.map((p) => [String(p.id), p.id]));
+  const erroredIds = progress.errorItemIds
+    .map((key) => idByKey.get(String(key)))
+    .filter((id) => id != null)
+    // Solo los que aún no se han vuelto a acertar
+    .filter((id) => (progress.items[String(id)]?.stats?.streak ?? 0) === 0);
 
   const reviewIds = [...new Set([...due, ...erroredIds])].slice(0, reviewLimit);
 
@@ -154,8 +166,9 @@ export function useDailySession({
   reviewLimit = 8,
   productionCount = 6,
 } = {}) {
+  const progress = useProgress();
   const [plan, setPlan] = useState(() =>
-    loadPlan({ phrases, missions, reviewLimit, productionCount }),
+    loadPlan({ phrases, missions, reviewLimit, productionCount, progress }),
   );
   const [revealed, setRevealed] = useState(false);
   const [lastCheck, setLastCheck] = useState(null);
@@ -199,16 +212,7 @@ export function useDailySession({
 
   const gradeReview = (knewIt) => {
     if (!currentReview) return;
-    gradeItem(currentReview, knewIt ? 4 : 1);
-    if (!knewIt) {
-      recordError({
-        phraseId: currentReview.id,
-        prompt: currentReview.spanish,
-        expected: currentReview.english,
-        given: null,
-        source: "review",
-      });
-    }
+    progress.reviewItem(currentReview.id, knewIt ? 4 : 1, { source: "daily-review" });
     setRevealed(false);
     updateProgress("review", (state) => ({
       index: state.index + 1,
@@ -232,21 +236,13 @@ export function useDailySession({
   const submitProduction = (text) => {
     if (!currentProduction || lastCheck) return lastCheck;
     const result = checkAnswer(text, currentProduction.answers);
-    const phrase = currentProduction.phraseId
-      ? phraseById.get(currentProduction.phraseId)
-      : null;
-
-    if (phrase) {
-      const grade = { correct: 5, almost: 3, wrong: 1 }[result.verdict];
-      gradeItem(phrase, grade);
-    }
-    if (result.verdict === "wrong") {
-      recordError({
-        phraseId: currentProduction.phraseId,
-        prompt: currentProduction.prompt,
-        expected: result.expected,
+    // Un fallo guarda el error y deja la frase pendiente de repaso ya
+    if (currentProduction.phraseId != null) {
+      progress.recordAnswer(currentProduction.phraseId, {
+        isCorrect: result.verdict !== "wrong",
+        source: "daily-production",
         given: text,
-        source: "production",
+        expected: result.expected,
       });
     }
     setLastCheck({ ...result, given: text });
@@ -283,7 +279,7 @@ export function useDailySession({
     setRevealed(false);
     setLastCheck(null);
     setActiveStepId(null);
-    setPlan(buildPlan({ phrases, missions, reviewLimit, productionCount }));
+    setPlan(buildPlan({ phrases, missions, reviewLimit, productionCount, progress }));
   };
 
   return {

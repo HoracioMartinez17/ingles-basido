@@ -1,5 +1,5 @@
 // SCREEN: "Tu sesión de hoy". Una sesión guiada en lugar de un menú de opciones.
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import AudioPlayer from "../components/AudioPlayer";
@@ -199,14 +199,6 @@ function ProductionStep({ production }) {
   const { current, items, index, lastCheck, submit, next } = production;
   const [text, setText] = useState("");
   const [showHint, setShowHint] = useState(false);
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    setText("");
-    setShowHint(false);
-    inputRef.current?.focus();
-  }, [current?.key]);
-
   if (!current) return null;
 
   const onSubmit = (event) => {
@@ -227,7 +219,7 @@ function ProductionStep({ production }) {
       </p>
 
       <input
-        ref={inputRef}
+        autoFocus
         type="text"
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -386,7 +378,10 @@ export default function Home() {
           ) : currentStepId === "mission" ? (
             <MissionStep key={session.mission.mission?.id} mission={session.mission} />
           ) : (
-            <ProductionStep production={session.production} />
+            <ProductionStep
+              key={session.production.current?.key}
+              production={session.production}
+            />
           )}
         </section>
 
