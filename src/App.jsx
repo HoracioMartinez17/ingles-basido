@@ -7,6 +7,7 @@ import Tricks from "./screens/Tricks";
 import ConversationCourse from "./screens/ConversationCourse";
 import Exam from "./screens/Exam";
 import Favorites from "./screens/Favorites";
+import Path from "./screens/Path";
 import { FavoritesProvider } from "./context/FavoritesContext";
 import { ProgressProvider } from "./context/ProgressContext";
 
@@ -17,6 +18,7 @@ export default function App() {
         <Router>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/ruta" element={<Path />} />
             <Route path="/phrases" element={<Phrases />} />
             <Route path="/study" element={<Study />} />
             <Route path="/tricks" element={<Tricks />} />

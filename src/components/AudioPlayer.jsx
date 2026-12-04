@@ -1,5 +1,6 @@
-// VIEW: Reproductor de audio compacto tipo Spotify/YouTube
+// VIEW: Reproductor de audio compacto: reproducir y velocidad
 import { useEffect, useState, useRef } from "react";
+import Icon from "./ui/Icon";
 
 export default function AudioPlayer({ audioUrl, phraseText }) {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -55,68 +56,52 @@ export default function AudioPlayer({ audioUrl, phraseText }) {
   };
 
   return (
-    <div className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-slate-800 dark:to-slate-700 p-2 rounded-lg border border-blue-200 dark:border-slate-600 w-fit">
-      {/* Botón Play/Pause */}
+    <div className="flex w-fit items-center gap-1 rounded-full bg-sunken p-1">
       <button
+        type="button"
         onClick={handlePlayPause}
         disabled={!normalizedAudioUrl || isLoading}
-        className={`flex items-center justify-center w-10 h-10 rounded-full transition-all font-semibold ${
-          !normalizedAudioUrl || isLoading
-            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-            : isPlaying
-              ? "bg-red-500 text-white hover:bg-red-600"
-              : "bg-blue-500 text-white hover:bg-blue-600"
-        }`}
-        title={normalizedAudioUrl ? (isPlaying ? "Pausar" : "Reproducir") : "Sin audio"}
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-ground transition-opacity disabled:opacity-40"
+        aria-label={normalizedAudioUrl ? (isPlaying ? "Pausar" : "Escuchar") : "Sin audio"}
       >
         {isLoading ? (
-          <span className="animate-spin text-lg">⏳</span>
-        ) : isPlaying ? (
-          <span className="text-lg">⏸</span>
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-ground border-t-transparent" />
         ) : (
-          <span className="text-lg">▶</span>
+          <Icon name={isPlaying ? "pause" : "play"} size={18} filled={!isPlaying} strokeWidth={isPlaying ? 3 : 2} />
         )}
       </button>
 
-      {/* Botón de velocidad con menú dropdown */}
       <div className="relative">
         <button
+          type="button"
           onClick={() => setShowSpeedMenu(!showSpeedMenu)}
           disabled={!normalizedAudioUrl}
-          className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold transition-all ${
-            !normalizedAudioUrl
-              ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-              : "bg-blue-100 dark:bg-slate-600 text-blue-700 dark:text-blue-100 hover:bg-blue-200 dark:hover:bg-slate-500 border border-blue-300 dark:border-slate-500"
-          }`}
-          title="Cambiar velocidad"
+          className="h-11 rounded-full px-3 text-[14px] font-bold tabular-nums text-ink hover:bg-line disabled:opacity-40"
+          aria-label="Cambiar velocidad"
         >
-          {playbackRate.toFixed(2)}x
+          {playbackRate}×
         </button>
-
-        {/* Menú de velocidades */}
         {showSpeedMenu && (
-          <div className="absolute top-12 left-0 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg shadow-lg p-2 z-10 min-w-16">
+          <div className="absolute left-0 top-12 z-10 flex gap-1 rounded-full border border-line bg-surface p-1 shadow-lift">
             {SPEED_OPTIONS.map((speed) => (
               <button
+                type="button"
                 key={speed}
                 onClick={() => {
                   setPlaybackRate(speed);
                   setShowSpeedMenu(false);
                 }}
-                className={`block w-full text-center px-3 py-2 text-sm font-semibold rounded transition-all ${
-                  playbackRate === speed
-                    ? "bg-blue-500 text-white"
-                    : "bg-gray-50 dark:bg-slate-700 text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-600"
+                className={`h-9 rounded-full px-3 text-[13px] font-bold tabular-nums ${
+                  playbackRate === speed ? "bg-ink text-ground" : "text-ink hover:bg-sunken"
                 }`}
               >
-                {speed.toFixed(2)}x
+                {speed}×
               </button>
             ))}
           </div>
         )}
       </div>
 
-      {/* Elemento de audio */}
       <audio
         ref={audioRef}
         preload="none"

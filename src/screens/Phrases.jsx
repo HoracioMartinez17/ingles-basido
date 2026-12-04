@@ -3,6 +3,8 @@ import { useState, useMemo } from "react";
 import Navigation from "../components/Navigation";
 import PhraseCard from "../components/PhraseCard";
 import phrases from "../data/phrases";
+import Icon from "../components/ui/Icon";
+import PageHeader from "../components/ui/PageHeader";
 
 const ITEMS_PER_PAGE = 20;
 
@@ -40,93 +42,81 @@ export default function Phrases() {
   return (
     <div>
       <Navigation />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-6">
-          📚 Frases Esenciales
-        </h1>
+      <main className="page">
+        <PageHeader
+          title="Frases"
+          lead="Todo el vocabulario del curso, con pronunciación y audio. Marca con la estrella las que quieras tener a mano."
+        />
 
-        <div className="mb-6">
+        <div className="relative mb-4">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <label htmlFor="phrase-search" className="sr-only">Buscar frases</label>
           <input
-            type="text"
-            placeholder="Buscar por palabra en inglés o español..."
+            id="phrase-search"
+            type="search"
+            placeholder="Busca en inglés o en español"
             value={searchTerm}
             onChange={(e) => handleSearch(e.target.value)}
-            className="w-full px-4 py-2 border-2 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-800 dark:text-gray-100 rounded-lg focus:outline-none focus:border-blue-500"
+            className="input pl-12"
           />
         </div>
 
-        {/* Estadísticas y paginación */}
-        <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-3">
-          <p className="text-gray-600 dark:text-gray-300">
-            Mostrando{" "}
-            <span className="font-bold text-blue-600">
-              {filteredPhrases.length === 0 ? 0 : startIndex + 1}
-              {filteredPhrases.length > endIndex
-                ? ` - ${endIndex}`
-                : ` - ${filteredPhrases.length}`}
-            </span>{" "}
-            de <span className="font-bold">{filteredPhrases.length}</span> frases
-          </p>
-          {totalPages > 1 && (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Página <span className="font-bold">{currentPage}</span> de{" "}
-              <span className="font-bold">{totalPages}</span>
-            </p>
-          )}
-        </div>
+        <p className="mb-5 text-[15px] text-muted">
+          {filteredPhrases.length === 0
+            ? "Ninguna frase"
+            : `${startIndex + 1}–${Math.min(endIndex, filteredPhrases.length)} de ${filteredPhrases.length} frases`}
+          {totalPages > 1 && ` · página ${currentPage} de ${totalPages}`}
+        </p>
 
-        {/* Tarjetas de frases */}
-        <div className="mb-8">
-          {paginatedPhrases.length > 0 ? (
-            paginatedPhrases.map((phrase) => (
+        {paginatedPhrases.length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {paginatedPhrases.map((phrase) => (
               <PhraseCard key={phrase.id} phrase={phrase} />
-            ))
-          ) : (
-            <div className="bg-yellow-50 dark:bg-yellow-900/20 border-2 border-yellow-300 dark:border-yellow-800 rounded-lg p-6 text-center">
-              <p className="text-yellow-800 dark:text-yellow-300 font-semibold">
-                No se encontraron frases con "{searchTerm}"
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Botones de paginación */}
-        {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-2 mb-6">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="px-4 py-2 rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-slate-600"
-            >
-              ← Anterior
-            </button>
-
-            <div className="flex gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => handlePageChange(page)}
-                  className={`w-10 h-10 rounded-lg font-semibold transition-all ${
-                    currentPage === page
-                      ? "bg-blue-600 text-white"
-                      : "bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-slate-600"
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="px-4 py-2 rounded-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-100 hover:bg-gray-300 dark:hover:bg-slate-600"
-            >
-              Siguiente →
-            </button>
+            ))}
+          </div>
+        ) : (
+          <div className="card p-8 text-center">
+            <p className="font-bold">No hay frases con «{searchTerm}»</p>
+            <p className="mt-1 text-muted">Prueba con otra palabra, en inglés o en español.</p>
           </div>
         )}
-      </div>
+
+        {totalPages > 1 && (
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Páginas">
+            <button
+              type="button"
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="btn-quiet px-4"
+              aria-label="Página anterior"
+            >
+              <Icon name="arrowLeft" size={20} />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                type="button"
+                key={page}
+                onClick={() => handlePageChange(page)}
+                aria-current={currentPage === page ? "page" : undefined}
+                className={`h-11 w-11 rounded-full font-bold ${
+                  currentPage === page ? "bg-ink text-ground" : "text-ink hover:bg-sunken"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="btn-quiet px-4"
+              aria-label="Página siguiente"
+            >
+              <Icon name="arrowRight" size={20} />
+            </button>
+          </nav>
+        )}
+      </main>
     </div>
   );
 }

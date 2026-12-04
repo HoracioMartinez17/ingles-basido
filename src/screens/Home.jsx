@@ -3,14 +3,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import AudioPlayer from "../components/AudioPlayer";
+import Icon from "../components/ui/Icon";
+import LevelPill from "../components/ui/LevelPill";
+import TopicScene from "../components/illustrations/TopicScene";
+import RouteHero from "../components/illustrations/RouteHero";
+import SessionDone from "../components/illustrations/SessionDone";
 import { useDailySession } from "../hooks/useDailySession";
-
-const card =
-  "bg-white dark:bg-slate-800 rounded-xl shadow-md border border-gray-100 dark:border-slate-700";
-const primaryBtn =
-  "px-5 py-3 rounded-lg font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
-const secondaryBtn =
-  "px-5 py-3 rounded-lg font-semibold bg-gray-100 dark:bg-slate-700 text-gray-800 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-slate-600 transition-colors";
+import { getUnitById, topics } from "../data/curriculum";
 
 function formatDate(isoDate) {
   const [y, m, d] = isoDate.split("-").map(Number);
@@ -22,40 +21,76 @@ function formatDate(isoDate) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function StepList({ steps, currentStepId, onSelect }) {
+const STEP_ICON = { review: "refresh", mission: "headphones", production: "pencil" };
+
+// Pasos como estaciones de una línea: hecho, actual o por llegar
+function StepLine({ steps, currentStepId, onSelect }) {
   return (
-    <ol className="grid gap-3 sm:grid-cols-3 mb-6">
-      {steps.map((step, i) => {
+    <ol className="relative grid grid-cols-3 gap-2">
+      <span className="absolute left-[16.6%] right-[16.6%] top-[22px] h-1.5 rounded-full bg-line" aria-hidden="true" />
+      <span
+        className="absolute left-[16.6%] top-[22px] h-1.5 rounded-full bg-ink transition-all"
+        style={{
+          width: `${(Math.max(0, steps.findIndex((s) => s.id === currentStepId)) / (steps.length - 1)) * 66.8}%`,
+        }}
+        aria-hidden="true"
+      />
+      {steps.map((step) => {
         const active = step.id === currentStepId;
         return (
-          <li key={step.id}>
+          <li key={step.id} className="relative">
             <button
               type="button"
               onClick={() => !step.done && onSelect(step.id)}
               disabled={step.done}
-              className={`w-full text-left p-4 rounded-xl border-2 transition-colors ${
-                active
-                  ? "border-blue-500 bg-blue-50 dark:bg-slate-700"
-                  : step.done
-                    ? "border-green-300 bg-green-50 dark:bg-slate-800 dark:border-green-700"
-                    : "border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-blue-300"
-              }`}
+              aria-current={active ? "step" : undefined}
+              className="group flex w-full flex-col items-center text-center"
             >
-              <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
-                <span>Paso {i + 1}</span>
-                <span>{step.done ? "✓ Hecho" : `${step.minutes} min`}</span>
-              </div>
-              <div className="font-bold text-gray-800 dark:text-gray-100 mt-1">
+              <span
+                className={`flex h-12 w-12 items-center justify-center rounded-full border-[5px] transition-colors ${
+                  step.done
+                    ? "border-ink bg-ink text-ground"
+                    : active
+                      ? "border-brand bg-surface text-brand"
+                      : "border-line bg-surface text-muted group-hover:border-ink/40"
+                }`}
+              >
+                <Icon name={step.done ? "check" : STEP_ICON[step.id] || "spark"} size={20} strokeWidth={2.5} />
+              </span>
+              <span className={`mt-2 text-[15px] font-bold leading-tight ${active ? "text-ink" : "text-muted"}`}>
                 {step.title}
-              </div>
-              <div className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                {step.description}
-              </div>
+              </span>
+              <span className="text-[13px] text-muted">
+                {step.done ? "Hecho" : `${step.minutes} min`}
+              </span>
             </button>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+function StepHeading({ kicker, title, children }) {
+  return (
+    <div className="mb-6">
+      <p className="label">{kicker}</p>
+      <h2 className="mt-1 text-[26px] font-extrabold sm:text-[30px]">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function ProgressDots({ total, index }) {
+  return (
+    <div className="flex gap-1.5" aria-label={`${index + 1} de ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 flex-1 rounded-full ${i < index ? "bg-ink" : i === index ? "bg-brand" : "bg-line"}`}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -65,89 +100,94 @@ function ReviewStep({ review }) {
 
   return (
     <div>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-        Tarjeta {index + 1} de {items.length}. Intenta decirlo en voz alta antes de mirar.
-      </p>
-      <p className="text-sm uppercase tracking-wide text-gray-500 dark:text-gray-400">
-        ¿Cómo se dice en inglés?
-      </p>
-      <p className="text-2xl font-bold text-gray-800 dark:text-gray-100 mt-1 mb-6">
-        {current.spanish}
-      </p>
+      <ProgressDots total={items.length} index={index} />
+      <p className="mt-6 label">¿Cómo se dice en inglés? Dilo en voz alta antes de mirar.</p>
+      <p className="mt-2 text-[28px] font-extrabold leading-tight sm:text-[34px]">{current.spanish}</p>
 
       {revealed ? (
         <>
-          <div className="p-4 rounded-lg bg-blue-50 dark:bg-slate-700 mb-6">
-            <p className="text-xl font-semibold text-blue-900 dark:text-blue-100">
-              {current.english}
-            </p>
+          <div className="mt-6 rounded-2xl bg-brand-soft p-5">
+            <p className="text-[22px] font-bold text-brand-ink">{current.english}</p>
             {current.pronunciation && (
-              <p className="text-gray-600 dark:text-gray-300 mt-1">
-                🗣️ {current.pronunciation}
+              <p className="mt-1 flex items-center gap-2 text-muted">
+                <Icon name="speak" size={18} /> {current.pronunciation}
               </p>
             )}
             {current.audio && (
-              <div className="mt-3">
+              <div className="mt-4">
                 <AudioPlayer audioUrl={current.audio} phraseText={current.english} />
               </div>
             )}
           </div>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className={secondaryBtn} onClick={() => grade(false)}>
-              ✗ No me salía
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:flex">
+            <button type="button" className="btn-quiet" onClick={() => grade(false)}>
+              No me salía
             </button>
-            <button type="button" className={primaryBtn} onClick={() => grade(true)}>
-              ✓ Lo sabía
+            <button type="button" className="btn-primary" onClick={() => grade(true)}>
+              <Icon name="check" size={20} strokeWidth={2.5} /> Lo sabía
             </button>
           </div>
         </>
       ) : (
-        <button type="button" className={primaryBtn} onClick={reveal}>
-          Mostrar respuesta
+        <button type="button" className="btn-ink mt-8 w-full sm:w-auto" onClick={reveal}>
+          <Icon name="eye" size={20} /> Mostrar respuesta
         </button>
       )}
     </div>
   );
 }
 
+function Avatar({ speaker, isLearner }) {
+  return (
+    <span
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
+        isLearner ? "bg-brand text-white" : "bg-ink text-ground"
+      }`}
+      aria-hidden="true"
+    >
+      {isLearner ? "Tú" : speaker.slice(0, 1)}
+    </span>
+  );
+}
+
 function Dialogue({ lines }) {
   const [showSpanish, setShowSpanish] = useState(false);
   return (
-    <div className="mt-6">
-      <div className="flex items-center justify-between mb-2">
-        <p className="font-semibold text-gray-800 dark:text-gray-100">
-          Lee el diálogo en inglés
-        </p>
-        <button
-          type="button"
-          className="text-sm text-blue-600 dark:text-blue-300 hover:underline"
-          onClick={() => setShowSpanish((v) => !v)}
-        >
-          {showSpanish ? "Ocultar traducción" : "Ver traducción"}
+    <div className="mt-8">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-[18px] font-bold">
+          <Icon name="headphones" /> Escucha la situación
+        </h3>
+        <button type="button" className="chip" onClick={() => setShowSpanish((v) => !v)}>
+          {showSpanish ? "Ocultar español" : "Ver en español"}
         </button>
       </div>
-      <ul className="space-y-2">
+      <ul className="space-y-3">
         {lines.map((line, i) => (
-          <li
-            key={i}
-            className={`p-3 rounded-lg ${
-              line.isLearner
-                ? "bg-blue-50 dark:bg-slate-700 ml-6"
-                : "bg-gray-50 dark:bg-slate-900 mr-6"
-            }`}
-          >
-            <span className="text-xs font-bold text-gray-500 dark:text-gray-400">
-              {line.speaker}
-            </span>
-            <p className="text-gray-800 dark:text-gray-100">{line.en}</p>
-            {showSpanish && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">{line.es}</p>
-            )}
+          <li key={i} className={`flex items-end gap-2.5 ${line.isLearner ? "flex-row-reverse" : ""}`}>
+            <Avatar speaker={line.speaker} isLearner={line.isLearner} />
+            <div
+              className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
+                line.isLearner
+                  ? "rounded-br-md bg-brand text-white dark:text-ground"
+                  : "rounded-bl-md bg-sunken text-ink"
+              }`}
+            >
+              <p className={`text-[12px] font-bold ${line.isLearner ? "opacity-80" : "text-muted"}`}>
+                {line.speaker}
+              </p>
+              <p className="text-[16px] leading-snug">{line.en}</p>
+              {showSpanish && <p className="mt-1 text-[14px] opacity-75">{line.es}</p>}
+            </div>
           </li>
         ))}
       </ul>
     </div>
   );
+}
+
+function topicOf(mission) {
+  return (mission?.unitId && getUnitById(mission.unitId)?.topic) || "customer-care";
 }
 
 function MissionStep({ mission: missionApi }) {
@@ -156,28 +196,38 @@ function MissionStep({ mission: missionApi }) {
 
   const shown = new Set(missionApi.shown);
   const allShown = mission.lines.every((_, i) => shown.has(i));
+  const topicId = topicOf(mission);
+  const topic = topics.find((t) => t.id === topicId);
 
   return (
     <div>
-      {mission.level && (
-        <span className="inline-block mb-2 px-2 py-0.5 text-xs font-bold rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-100">
-          Nivel {mission.level}
-        </span>
-      )}
-      <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-        {mission.emoji ? `${mission.emoji} ` : ""}
-        {mission.title}
-      </h3>
-      <p className="text-gray-700 dark:text-gray-300 mt-2">{mission.situation}</p>
+      <div className="-mx-5 -mt-5 mb-6 overflow-hidden sm:-mx-8 sm:-mt-8">
+        <div className="relative h-44 sm:h-56">
+          <TopicScene topic={topicId} label={topic?.name} fit="meet" />
+          <div className="absolute left-4 top-4 flex gap-2 sm:left-6 sm:top-6">
+            <LevelPill level={mission.level} />
+            {topic && (
+              <span className="inline-flex h-7 items-center rounded-full bg-white/90 px-3 text-[13px] font-bold text-[#14171c]">
+                {topic.name}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <p className="label">Paso 2 de 3 · Misión</p>
+      <h2 className="mt-1 text-[28px] font-extrabold sm:text-[34px]">{mission.title}</h2>
+      <p className="mt-3 text-[17px] text-ink/85">{mission.situation}</p>
 
       {mission.canDo?.length > 0 && (
-        <div className="mt-4">
-          <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">
-            Al terminar:
-          </p>
-          <ul className="text-sm text-gray-700 dark:text-gray-200 list-disc ml-5">
+        <div className="mt-6 rounded-2xl border border-line p-4">
+          <p className="font-bold">Al terminar podrás</p>
+          <ul className="mt-2 space-y-1.5">
             {mission.canDo.map((item) => (
-              <li key={item.id}>{item.text}</li>
+              <li key={item.id} className="flex gap-2 text-[15px]">
+                <Icon name="check" size={18} className="mt-0.5 text-a1" strokeWidth={2.5} />
+                {item.text.replace(/^Puedo /, "")}
+              </li>
             ))}
           </ul>
         </div>
@@ -185,75 +235,64 @@ function MissionStep({ mission: missionApi }) {
 
       {mission.dialogue?.length > 0 && <Dialogue lines={mission.dialogue} />}
 
-      <p className="mt-6 mb-3 font-semibold text-gray-800 dark:text-gray-100">
-        Ahora, desde el español: piensa cómo lo dirías tú y destapa cada pieza:
-      </p>
-      <ul className="space-y-3">
-        {mission.lines.map((line, i) => (
-          <li
-            key={i}
-            className="p-4 rounded-lg border border-gray-200 dark:border-slate-600"
-          >
-            {line.label && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">{line.label}</p>
-            )}
-            <p className="font-medium text-gray-800 dark:text-gray-100">{line.spanish}</p>
-            {shown.has(i) ? (
-              <div className="mt-2">
-                <p className="text-lg font-semibold text-blue-800 dark:text-blue-200">
-                  {line.english}
-                </p>
-                {line.pronunciation && (
-                  <p className="text-sm text-gray-600 dark:text-gray-300">
-                    🗣️ {line.pronunciation}
-                  </p>
-                )}
-              </div>
-            ) : (
+      <h3 className="mt-10 text-[18px] font-bold">Ahora tú: piensa cómo lo dirías y destapa cada pieza</h3>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {mission.lines.map((line, i) => {
+          const open = shown.has(i);
+          return (
+            <li key={i}>
               <button
                 type="button"
-                className="mt-2 text-blue-600 dark:text-blue-300 font-semibold hover:underline"
                 onClick={() => showPiece(i)}
+                disabled={open}
+                className={`h-full w-full rounded-2xl border-2 p-4 text-left transition-colors ${
+                  open ? "border-brand bg-brand-soft" : "border-line hover:border-ink/40"
+                }`}
               >
-                Ver en inglés
+                {line.label && <p className="text-[13px] font-semibold text-muted">{line.label}</p>}
+                <p className="mt-0.5 font-semibold">{line.spanish}</p>
+                {open ? (
+                  <>
+                    <p className="mt-2 text-[18px] font-bold text-brand-ink">{line.english}</p>
+                    {line.pronunciation && <p className="text-[14px] text-muted">{line.pronunciation}</p>}
+                  </>
+                ) : (
+                  <p className="mt-2 flex items-center gap-1.5 text-[15px] font-bold text-brand">
+                    <Icon name="eye" size={18} /> Ver en inglés
+                  </p>
+                )}
               </button>
-            )}
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
 
       {mission.goal && (
-        <p className="mt-6 p-4 rounded-lg bg-yellow-50 dark:bg-slate-700 text-gray-700 dark:text-gray-200">
-          💡 {mission.goal}
-        </p>
+        <div className="mt-6 flex gap-3 rounded-2xl bg-a2-soft p-4 text-[15px]">
+          <Icon name="bulb" className="text-warn" />
+          <p>{mission.goal}</p>
+        </div>
       )}
 
-      <button
-        type="button"
-        className={`${primaryBtn} mt-6`}
-        onClick={complete}
-        disabled={!allShown}
-        title={allShown ? "" : "Destapa todas las piezas primero"}
-      >
-        Misión entendida, a practicar
-      </button>
+      <div className="mt-8">
+        <button
+          type="button"
+          className="btn-primary w-full sm:w-auto"
+          onClick={complete}
+          disabled={!allShown}
+        >
+          {allShown ? "Misión entendida, a practicar" : `Destapa las piezas (${shown.size}/${mission.lines.length})`}
+          {allShown && <Icon name="arrowRight" size={20} />}
+        </button>
+      </div>
     </div>
   );
 }
 
 const VERDICT_STYLE = {
-  correct: {
-    label: "✓ ¡Correcto!",
-    box: "bg-green-50 border-green-300 dark:bg-green-900/30 dark:border-green-700",
-  },
-  almost: {
-    label: "≈ Casi: revisa la ortografía",
-    box: "bg-yellow-50 border-yellow-300 dark:bg-yellow-900/30 dark:border-yellow-700",
-  },
-  wrong: {
-    label: "✗ Todavía no. Irá a tus repasos",
-    box: "bg-red-50 border-red-300 dark:bg-red-900/30 dark:border-red-700",
-  },
+  correct: { label: "¡Correcto!", box: "bg-ok-soft border-ok", icon: "check", tone: "text-ok" },
+  almost: { label: "Casi: revisa la ortografía", box: "bg-warn-soft border-warn", icon: "pencil", tone: "text-warn" },
+  wrong: { label: "Todavía no. Irá a tus repasos", box: "bg-bad-soft border-bad", icon: "refresh", tone: "text-bad" },
 };
 
 function ProductionStep({ production }) {
@@ -277,74 +316,68 @@ function ProductionStep({ production }) {
 
   return (
     <div>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-        Frase {index + 1} de {items.length}. Escríbela entera en inglés.
-      </p>
-      <p className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-4">
-        {current.prompt}
-      </p>
+      <ProgressDots total={items.length} index={index} />
+      <p className="mt-6 label">Escríbelo entero en inglés</p>
+      <p className="mt-2 text-[26px] font-extrabold leading-tight sm:text-[32px]">{current.prompt}</p>
 
-      <form onSubmit={onSubmit}>
-      <input
-        autoFocus
-        type="text"
-        value={shownText}
-        onChange={(e) => setText(e.target.value)}
-        readOnly={!!lastCheck}
-        autoComplete="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        placeholder="Escribe en inglés…"
-        className="w-full p-4 text-lg rounded-lg border-2 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:border-blue-500"
-      />
+      <form onSubmit={onSubmit} className="mt-6">
+        <label htmlFor="production-answer" className="sr-only">
+          Tu respuesta en inglés
+        </label>
+        <input
+          id="production-answer"
+          autoFocus
+          type="text"
+          value={shownText}
+          onChange={(e) => setText(e.target.value)}
+          readOnly={!!lastCheck}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder="Escribe en inglés…"
+          className="input py-4 text-[19px]"
+        />
 
-      {current.hint && !lastCheck && (
-        <div className="mt-2">
-          {showHint ? (
-            <p className="text-sm text-gray-600 dark:text-gray-300">💡 {current.hint}</p>
-          ) : (
-            <button
-              type="button"
-              className="text-sm text-blue-600 dark:text-blue-300 hover:underline"
-              onClick={() => setShowHint(true)}
-            >
-              Necesito una pista
-            </button>
-          )}
-        </div>
-      )}
-
+        {current.hint && !lastCheck && (
+          <div className="mt-3">
+            {showHint ? (
+              <p className="flex gap-2 text-[15px] text-muted">
+                <Icon name="bulb" size={18} className="mt-0.5" /> {current.hint}
+              </p>
+            ) : (
+              <button type="button" className="link text-[15px]" onClick={() => setShowHint(true)}>
+                Necesito una pista
+              </button>
+            )}
+          </div>
+        )}
       </form>
 
       {lastCheck && (
-        <div className={`mt-4 p-4 rounded-lg border-2 ${style.box}`}>
-          <p className="font-bold text-gray-800 dark:text-gray-100">{style.label}</p>
+        <div className={`mt-5 rounded-2xl border-l-[6px] p-5 ${style.box}`}>
+          <p className={`flex items-center gap-2 text-[18px] font-extrabold ${style.tone}`}>
+            <Icon name={style.icon} strokeWidth={2.5} /> {style.label}
+          </p>
           {lastCheck.verdict !== "correct" && (
             <>
-              <p className="mt-2 text-gray-700 dark:text-gray-200">
+              <p className="mt-3">
                 Respuesta: <strong>{lastCheck.expected}</strong>
               </p>
-              <p className="mt-2 flex flex-wrap gap-1">
+              <p className="mt-3 flex flex-wrap gap-1.5">
                 {lastCheck.words.map((w, i) => (
                   <span
                     key={i}
-                    className={`px-1.5 rounded ${
-                      w.ok
-                        ? "text-gray-700 dark:text-gray-200"
-                        : "bg-red-200 dark:bg-red-800 text-red-900 dark:text-red-100 font-semibold"
-                    }`}
+                    className={`rounded-md px-2 py-0.5 ${w.ok ? "bg-surface" : "bg-bad font-bold text-white dark:text-ground"}`}
                   >
                     {w.word}
                   </span>
                 ))}
               </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                En rojo, las palabras que faltan o están mal escritas.
-              </p>
+              <p className="mt-2 text-[13px] text-muted">Marcadas, las palabras que faltan o están mal escritas.</p>
             </>
           )}
           {current.audio && (
-            <div className="mt-3">
+            <div className="mt-4">
               <AudioPlayer audioUrl={current.audio} phraseText={lastCheck.expected} />
             </div>
           )}
@@ -353,130 +386,124 @@ function ProductionStep({ production }) {
 
       <button
         type="button"
-        className={`${primaryBtn} mt-4`}
+        className={`${lastCheck ? "btn-ink" : "btn-primary"} mt-6 w-full sm:w-auto`}
         onClick={advance}
         disabled={!lastCheck && !text.trim()}
       >
         {lastCheck ? "Siguiente" : "Comprobar"}
+        <Icon name="arrowRight" size={20} />
       </button>
     </div>
   );
 }
 
 function SessionComplete({ summary, onRestart }) {
+  const stats = [
+    {
+      label: "Repasos",
+      value: summary.reviewed ? `${summary.reviewKnown}/${summary.reviewed}` : "0",
+      note: summary.reviewed ? "recordadas" : "nada pendiente",
+    },
+    { label: "Misión", value: summary.missionTitle || "—", note: "completada", wide: true },
+    { label: "Escritura", value: `${summary.productionCorrect}/${summary.produced}`, note: "frases bien" },
+  ];
   return (
-    <div className="text-center py-6">
-      <p className="text-5xl mb-3">🎉</p>
-      <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-100">
-        Sesión de hoy completada
-      </h3>
-      <div className="grid sm:grid-cols-3 gap-4 mt-6 text-left">
-        <div className="p-4 rounded-lg bg-gray-50 dark:bg-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Repasos</p>
-          <p className="text-xl font-bold text-gray-800 dark:text-gray-100">
-            {summary.reviewed
-              ? `${summary.reviewKnown} de ${summary.reviewed} recordadas`
-              : "Nada pendiente"}
-          </p>
-        </div>
-        <div className="p-4 rounded-lg bg-gray-50 dark:bg-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Misión</p>
-          <p className="text-xl font-bold text-gray-800 dark:text-gray-100">
-            {summary.missionTitle || "—"}
-          </p>
-        </div>
-        <div className="p-4 rounded-lg bg-gray-50 dark:bg-slate-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Escritura</p>
-          <p className="text-xl font-bold text-gray-800 dark:text-gray-100">
-            {summary.productionCorrect} de {summary.produced} bien
-          </p>
-        </div>
+    <div>
+      <div className="-mx-5 -mt-5 mb-6 flex h-44 justify-center overflow-hidden bg-[#dbf3e6] sm:-mx-8 sm:-mt-8 sm:h-56">
+        <SessionDone />
       </div>
-      <p className="mt-6 text-gray-600 dark:text-gray-300">
+      <h2 className="text-[30px] font-extrabold">Sesión de hoy completada</h2>
+      <p className="mt-2 text-muted">
         Lo que has fallado volverá en tus próximos repasos. Mañana tendrás una sesión nueva.
       </p>
-      <button type="button" className={`${secondaryBtn} mt-6`} onClick={onRestart}>
-        Hacer otra ronda ahora
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        {stats.map((s) => (
+          <div key={s.label} className={`rounded-2xl bg-sunken p-4 ${s.wide ? "col-span-2 sm:col-span-1" : ""}`}>
+            <dt className="label">{s.label}</dt>
+            <dd className="mt-1 text-[22px] font-extrabold leading-tight">{s.value}</dd>
+            <dd className="text-[13px] text-muted">{s.note}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" className="btn-quiet mt-6" onClick={onRestart}>
+        <Icon name="refresh" size={20} /> Hacer otra ronda ahora
       </button>
     </div>
   );
 }
 
 const TOOLS = [
-  { to: "/study", label: "🎓 Flashcards", text: "Repaso libre por mazos" },
-  { to: "/conversation-course", label: "🧠 Conversación", text: "Bloques para no bloquearte" },
-  { to: "/phrases", label: "📚 Frases", text: "Todo el vocabulario" },
-  { to: "/exam", label: "✏️ Examen", text: "Ponte a prueba" },
-  { to: "/favorites", label: "⭐ Favoritos", text: "Tus frases marcadas" },
+  { to: "/ruta", icon: "route", label: "Mi ruta", text: "Todas las misiones A1 → B1" },
+  { to: "/study", icon: "cards", label: "Repasar", text: "Tarjetas por mazos" },
+  { to: "/conversation-course", icon: "chat", label: "Conversación", text: "Piezas para no bloquearte" },
+  { to: "/exam", icon: "target", label: "Examen", text: "Ponte a prueba" },
 ];
 
 export default function Home() {
   const session = useDailySession();
   const { steps, currentStepId, isComplete } = session;
-  const doneCount = steps.filter((s) => s.done).length;
-  const percent = Math.round((doneCount / steps.length) * 100);
+  const level = session.mission?.mission?.level || "A1";
 
   return (
     <div>
       <Navigation />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <header className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl p-6 sm:p-8 mb-6 shadow-lg">
-          <p className="opacity-90">{formatDate(session.date)}</p>
-          <h1 className="text-3xl sm:text-4xl font-bold mt-1">Tu sesión de hoy</h1>
-          <p className="opacity-90 mt-2">
-            Unos {session.summary.totalMinutes} minutos: repasa, aprende una situación nueva
-            y demuestra que puedes escribirla.
-          </p>
-          <div className="mt-5 h-2 rounded-full bg-white/30 overflow-hidden">
-            <div
-              className="h-full bg-white transition-all"
-              style={{ width: `${percent}%` }}
-            />
+      <main className="page">
+        <header className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div>
+            <p className="font-semibold text-muted">{formatDate(session.date)}</p>
+            <h1 className="page-title mt-1">Tu sesión de hoy</h1>
+            <p className="page-lead">
+              Unos {session.summary.totalMinutes} minutos: repasa, vive una situación nueva y demuestra
+              que puedes escribirla.
+            </p>
           </div>
-          <p className="text-sm opacity-90 mt-2">
-            {doneCount} de {steps.length} pasos
-          </p>
+          <div className="aspect-[470/220] w-full overflow-hidden rounded-xl2 border border-line">
+            <RouteHero level={level} />
+          </div>
         </header>
 
-        <StepList
-          steps={steps}
-          currentStepId={currentStepId}
-          onSelect={session.goToStep}
-        />
+        <div className="mt-8">
+          <StepLine steps={steps} currentStepId={isComplete ? null : currentStepId} onSelect={session.goToStep} />
+        </div>
 
-        <section className={`${card} p-6 sm:p-8`}>
+        <section className="card mt-8 overflow-hidden p-5 sm:p-8">
           {isComplete ? (
             <SessionComplete summary={session.summary} onRestart={session.restartToday} />
           ) : currentStepId === "review" ? (
-            <ReviewStep review={session.review} />
+            <>
+              <StepHeading kicker="Paso 1 de 3" title={steps[0].title} />
+              <ReviewStep review={session.review} />
+            </>
           ) : currentStepId === "mission" ? (
             <MissionStep key={session.mission.mission?.id} mission={session.mission} />
           ) : (
-            <ProductionStep
-              key={session.production.current?.key}
-              production={session.production}
-            />
+            <>
+              <StepHeading kicker="Paso 3 de 3" title={steps[2].title} />
+              <ProductionStep key={session.production.current?.key} production={session.production} />
+            </>
           )}
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-3">
-            Más herramientas
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <section className="mt-12">
+          <h2 className="text-[22px] font-extrabold">Más práctica</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {TOOLS.map((tool) => (
-              <Link
-                key={tool.to}
-                to={tool.to}
-                className={`${card} p-4 hover:shadow-lg transition-shadow`}
-              >
-                <p className="font-semibold text-gray-800 dark:text-gray-100">{tool.label}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-300">{tool.text}</p>
-              </Link>
+              <li key={tool.to}>
+                <Link to={tool.to} className="card flex items-center gap-4 p-4 transition-colors hover:border-ink/40">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sunken">
+                    <Icon name={tool.icon} />
+                  </span>
+                  <span className="flex-1">
+                    <span className="block font-bold">{tool.label}</span>
+                    <span className="block text-[15px] text-muted">{tool.text}</span>
+                  </span>
+                  <Icon name="arrowRight" size={20} className="text-muted" />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
-      </div>
+      </main>
     </div>
   );
 }

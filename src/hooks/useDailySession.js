@@ -15,7 +15,7 @@ import { checkAnswer } from "../lib/answerCheck";
 import { useProgress } from "../context/ProgressContext";
 
 const SESSION_KEY = "english-waiter-daily-session-v1";
-const MISSIONS_DONE_KEY = "english-waiter-missions-done-v1";
+export const MISSIONS_DONE_KEY = "english-waiter-missions-done-v1";
 
 export const SESSION_STEPS = [
   {
