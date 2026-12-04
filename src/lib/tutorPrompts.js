@@ -66,6 +66,77 @@ export const HINT_SCHEMA = {
   required: ["translation", "suggestions"],
 };
 
+// Explicación de cada respuesta del tutor: qué te ha dicho, la expresión clave y cómo usarla tú.
+export function glossMessages(topic, level, history, index) {
+  const message = history[index]?.content || "";
+  const before = history
+    .slice(Math.max(0, index - 3), index)
+    .map((m) => `${m.role === "user" ? "Learner" : topic.partner.name}: ${m.content}`)
+    .join("\n");
+  return [
+    {
+      role: "system",
+      content:
+        "You are a friendly English teacher for Spanish speakers (from Spain). You explain short pieces of spoken English simply and practically, in Spanish. Reply with JSON only.",
+    },
+    {
+      role: "user",
+      content: [
+        `Learner level: ${level}.`,
+        before ? `Context:\n${before}` : "",
+        `${topic.partner.name} just said: "${message}"`,
+        "",
+        'Return JSON with:',
+        '- "translation": a natural Spanish translation of what they said.',
+        `- "keys": 1 or 2 useful words or expressions from that message that a ${level} learner should notice (phrasal verbs, idioms, grammar patterns, false friends). For each: "en" (the exact expression as it appears), "es" (meaning in Spanish), "tip" (one short sentence in Spanish: a trick to remember it or how to use it yourself), "example" (a new short English sentence using it about everyday life).`,
+        '- "answer": one short sentence in Spanish suggesting HOW to answer (what to say, which structure), plus "starter": the first words of a possible English answer ending with "..." (e.g. "Last weekend I...").',
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    },
+  ];
+}
+
+export const GLOSS_SCHEMA = {
+  type: "object",
+  properties: {
+    translation: { type: "string" },
+    keys: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          en: { type: "string" },
+          es: { type: "string" },
+          tip: { type: "string" },
+          example: { type: "string" },
+        },
+        required: ["en", "es", "tip", "example"],
+      },
+    },
+    answer: { type: "string" },
+    starter: { type: "string" },
+  },
+  required: ["translation", "keys", "answer", "starter"],
+};
+
+export function cleanGloss(raw) {
+  return {
+    translation: String(raw?.translation || "").trim(),
+    keys: (Array.isArray(raw?.keys) ? raw.keys : [])
+      .filter((k) => k?.en && k?.es)
+      .slice(0, 2)
+      .map((k) => ({
+        en: String(k.en).trim(),
+        es: String(k.es).trim(),
+        tip: String(k.tip || "").trim(),
+        example: String(k.example || "").trim(),
+      })),
+    answer: String(raw?.answer || "").trim(),
+    starter: String(raw?.starter || "").trim(),
+  };
+}
+
 export function feedbackMessages(topic, level, history, { spoken }) {
   const learnerLines = history
     .filter((m) => m.role === "user")

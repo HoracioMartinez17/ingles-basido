@@ -359,7 +359,10 @@ def make_handler(cfg, whisper: Whisper, kokoro: Kokoro):
             self.send_header("Content-Type", "audio/wav")
             self.send_header("Content-Length", str(len(wav)))
             self.end_headers()
-            self.wfile.write(wav)
+            try:
+                self.wfile.write(wav)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # la app canceló la voz (grabar, salir…)
 
     return Handler
 

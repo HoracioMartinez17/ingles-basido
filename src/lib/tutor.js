@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = {
   level: "A2",
   voiceInput: "auto", // auto | whisper | browser | off
   voiceOutput: true,
+  explain: true, // explicar cada respuesta del tutor (traducción + truco)
   partnerVoice: "af_heart",
 };
 
