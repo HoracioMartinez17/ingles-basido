@@ -7,7 +7,7 @@
 //   2. "direct": Ollama directamente en http://localhost:11434. Solo texto; desde la web
 //      publicada necesita OLLAMA_ORIGINS (ver TUTOR_SETUP.md).
 // Si no hay ninguno, la pantalla explica cómo ponerlo en marcha.
-import { play } from "./player";
+import { play, stop as stopPlayer } from "./player";
 
 const SETTINGS_KEY = "ingles-basido-tutor-v1";
 
@@ -236,25 +236,47 @@ export async function transcribe(base, blob) {
 }
 
 // Voz del tutor con Kokoro (servidor local) o, si no hay, la del navegador.
+// Cada petición tiene un número: cancelSpeech() invalida las que aún se están sintetizando,
+// para que una respuesta vieja no suene después de grabar, terminar o salir.
 let lastUrl = null;
+let speechSeq = 0;
+let speechAbort = null;
+
+export function cancelSpeech() {
+  speechSeq += 1;
+  speechAbort?.abort();
+  speechAbort = null;
+  stopPlayer();
+}
+
 export async function speakReply(text, { base, tts, voice, token }) {
+  cancelSpeech();
+  const seq = speechSeq;
   let url = null;
   if (base && tts) {
+    const controller = new AbortController();
+    speechAbort = controller;
     try {
       const res = await fetch(`${base}/tts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, voice, speed: 0.95 }),
+        signal: controller.signal,
       });
       if (res.ok) {
+        const blob = await res.blob();
+        if (seq !== speechSeq) return false;
         if (lastUrl) URL.revokeObjectURL(lastUrl);
-        url = URL.createObjectURL(await res.blob());
+        url = URL.createObjectURL(blob);
         lastUrl = url;
       }
     } catch {
-      // sin Kokoro: voz del navegador
+      // cancelada o sin Kokoro: voz del navegador (si no se canceló)
+    } finally {
+      if (speechAbort === controller) speechAbort = null;
     }
   }
+  if (seq !== speechSeq) return false;
   // Sin url (y sin MP3 en el manifiesto) el reproductor usa la voz del navegador.
   return url ? play(text, { url, token }) : play(text, { token });
 }

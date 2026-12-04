@@ -10,9 +10,9 @@ import LevelPill from "../components/ui/LevelPill";
 import SpeakButton from "../components/SpeakButton";
 import talkTopics, { TALK_AREAS } from "../data/talkTopics";
 import { useProgress } from "../context/ProgressContext";
-import { stop as stopAudio } from "../lib/player";
 import {
   browserRecognitionAvailable,
+  cancelSpeech as stopAudio,
   chatJson,
   chatModels,
   chatStream,
@@ -275,6 +275,8 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
   const [state, setState] = useState("idle"); // idle | recording | transcribing
   const recorderRef = useRef(null);
   const recognitionRef = useRef(null);
+  // Al descartar (salir, terminar) se ignora lo grabado y cualquier resultado pendiente
+  const discardRef = useRef(false);
 
   const engine = useMemo(() => {
     if (settings.voiceInput === "off") return null;
@@ -288,6 +290,7 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
 
   const start = async () => {
     stopAudio();
+    discardRef.current = false;
     if (engine === "whisper") {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -296,16 +299,18 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
         recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         recorder.onstop = async () => {
           stream.getTracks().forEach((t) => t.stop());
+          if (discardRef.current) return;
           const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
           setState("transcribing");
           try {
             const text = await transcribe(status.base, blob);
+            if (discardRef.current) return;
             if (text) onText(text);
             else onError("No te he oído. Acércate al micro y prueba otra vez.");
           } catch (error) {
-            onError(`Whisper: ${error.message}`);
+            if (!discardRef.current) onError(`Whisper: ${error.message}`);
           } finally {
-            setState("idle");
+            if (!discardRef.current) setState("idle");
           }
         };
         recorder.start();
@@ -325,8 +330,9 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
           if (code !== "no-speech" && code !== "aborted") onError(`Micrófono: ${code}`);
         },
         onEnd: () => {
-          setState("idle");
           recognitionRef.current = null;
+          if (discardRef.current) return;
+          setState("idle");
           if (latest.trim()) onText(latest.trim());
         },
       });
@@ -340,15 +346,18 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
     recognitionRef.current?.stop();
   };
 
-  useEffect(
-    () => () => {
-      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
-      recognitionRef.current?.abort?.();
-    },
-    [],
-  );
+  // Para sin enviar nada (salir, terminar la conversación)
+  const discard = useCallback(() => {
+    discardRef.current = true;
+    if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+    recorderRef.current = null;
+    recognitionRef.current?.abort?.();
+    recognitionRef.current = null;
+  }, []);
 
-  return { engine, state, start, stop };
+  useEffect(() => discard, [discard]);
+
+  return { engine, state, start, stop, discard };
 }
 
 // ───────────────────────── Conversación ─────────────────────────
@@ -426,7 +435,7 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
             setHistory([...nextHistory, { role: "assistant", content: text }]),
         });
         setHistory([...nextHistory, { role: "assistant", content: reply }]);
-        speak(reply);
+        if (!controller.signal.aborted) speak(reply);
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(`No pude hablar con la IA: ${err.message}`);
@@ -443,10 +452,13 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
     [status.base, settings.model, system, speak],
   );
 
-  // El tutor abre la conversación
+  // El tutor abre la conversación. Al salir se corta la respuesta y su voz.
   useEffect(() => {
     ask([]);
-    return () => abortRef.current?.abort();
+    return () => {
+      abortRef.current?.abort();
+      stopAudio();
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -494,7 +506,7 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
   const finish = () => {
     abortRef.current?.abort();
     stopAudio();
-    voice.stop();
+    voice.discard();
     onFinish({
       history: history.filter((m) => m.content),
       seconds: Math.round((Date.now() - startedAt.current) / 1000),
@@ -863,6 +875,18 @@ export default function Talk() {
         ) : !ready && phase === "pick" ? (
           <>
             <SetupHelp status={status} onRetry={recheck} />
+            <button type="button" className="link mt-4" onClick={() => setShowSettings((v) => !v)}>
+              Ajustes de conexión
+            </button>
+            {showSettings && (
+              <SettingsPanel
+                settings={settings}
+                onChange={setSettings}
+                status={status}
+                onRetry={recheck}
+                onClose={() => setShowSettings(false)}
+              />
+            )}
             {status.ollama && !settings.model && (
               <p className="mt-4 text-muted">
                 Ollama está encendido pero no tiene modelos de chat. Descarga uno con <code>ollama pull gemma3:12b</code>.

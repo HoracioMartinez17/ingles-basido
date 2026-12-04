@@ -225,9 +225,26 @@ function buildPlan({ phrases, pieces = [], missions, reviewLimit, productionCoun
   };
 }
 
+// Correcciones de "Hablar" aún sin acertar (streak 0) que todavía no están en el plan de hoy
+function pendingTalkIds(plan, pieces, progress) {
+  const inPlan = new Set(plan.reviewIds.map(String));
+  return pieces
+    .filter((p) => p.source === "talk" && !inPlan.has(String(p.id)))
+    .filter((p) => {
+      const item = progress.items[String(p.id)];
+      return item?.errors?.length > 0 && (item.stats?.streak ?? 0) === 0;
+    })
+    .map((p) => p.id);
+}
+
 function loadPlan(options) {
   const stored = storage.readJson(SESSION_KEY, null);
-  if (stored?.date === todayKey() && stored.progress) return stored;
+  if (stored?.date === todayKey() && stored.progress) {
+    // Lo corregido hoy en "Hablar" entra en los repasos de hoy, después de lo ya repasado
+    const extra = pendingTalkIds(stored, options.pieces, options.progress);
+    if (!extra.length) return stored;
+    return { ...stored, reviewIds: [...stored.reviewIds, ...extra.slice(0, options.reviewLimit)] };
+  }
   return buildPlan(options);
 }
 
