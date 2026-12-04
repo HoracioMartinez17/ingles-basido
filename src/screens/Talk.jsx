@@ -376,7 +376,7 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
 
 // Respuesta del tutor como mini-lección: la frase en inglés y, debajo, qué significa,
 // la expresión clave con un truco para usarla tú y una pista para contestar.
-function PartnerTurn({ message, partner, gloss, latest, onReplay, onExplain, onUseStarter }) {
+function PartnerTurn({ message, partner, gloss, latest, streaming, onReplay, onExplain, onUseStarter }) {
   // La explicación de la última respuesta se ve abierta; las anteriores se pliegan solas
   const [open, setOpen] = useState(true);
   useEffect(() => {
@@ -420,7 +420,7 @@ function PartnerTurn({ message, partner, gloss, latest, onReplay, onExplain, onU
           </button>
         </p>
       )}
-      {!gloss && message.content && (
+      {!gloss && message.content && !streaming && (
         <div className="border-t border-line px-4 py-2">
           <button type="button" className="link text-[14px]" onClick={onExplain}>
             Explícamelo
@@ -704,6 +704,7 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
               partner={topic.partner}
               gloss={glosses[index]}
               latest={index >= history.length - 1}
+              streaming={busy && index === history.length - 1}
               onReplay={() => speak(message.content)}
               onExplain={() => explain(index, history)}
               onUseStarter={(starter) => setDraft(starter.replace(/\s*(\.\.\.|…)\s*$/, " "))}
