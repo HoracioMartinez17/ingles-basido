@@ -1,13 +1,14 @@
 // SCREEN: Hablar. Conversación libre con un tutor IA que corre en tu ordenador (Ollama),
 // con voz (Whisper o el navegador para escucharte, Kokoro para responderte) y corrección
 // amable al final. Las correcciones pasan a tus repasos.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import PageHeader from "../components/ui/PageHeader";
 import Icon from "../components/ui/Icon";
 import LevelPill from "../components/ui/LevelPill";
-import SpeakButton from "../components/SpeakButton";
+import { usePlayingToken } from "../components/SpeakButton";
+import { LEARNER_VOICE } from "../lib/audio";
 import talkTopics, { TALK_AREAS } from "../data/talkTopics";
 import { useProgress } from "../context/ProgressContext";
 import {
@@ -41,6 +42,31 @@ import {
 import { saveTalkSession, talkStats } from "../lib/talkStore";
 
 const LEVELS = ["A1", "A2", "B1"];
+
+// Voz de Kokoro (servidor local) para cualquier frase de esta pantalla: ejemplos,
+// correcciones… Sin servidor, la del navegador.
+const TutorVoiceContext = createContext({ base: null, tts: false });
+
+function TutorSpeakButton({ text, voice = LEARNER_VOICE }) {
+  const { base, tts } = useContext(TutorVoiceContext);
+  const token = useId();
+  const playing = usePlayingToken() === token;
+  if (!text) return null;
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        if (playing) stopAudio();
+        else speakReply(text, { base, tts, voice, token });
+      }}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink/10 text-current transition-colors hover:bg-ink/20"
+      aria-label={playing ? "Parar" : `Escuchar: ${text}`}
+    >
+      <Icon name={playing ? "pause" : "play"} size={15} filled={!playing} strokeWidth={playing ? 3 : 2} />
+    </button>
+  );
+}
 
 // ───────────────────────── Conexión ─────────────────────────
 
@@ -456,7 +482,7 @@ function PartnerTurn({ message, partner, gloss, latest, streaming, onReplay, onE
                       <span className="flex-1">
                         <span className="font-semibold">Úsalo tú:</span> {k.example}
                       </span>
-                      <SpeakButton text={k.example} speaker="You" />
+                      <TutorSpeakButton text={k.example} />
                     </p>
                   )}
                 </div>
@@ -900,7 +926,7 @@ function Feedback({ topic, level, result, onAgain, onPick }) {
                   <p className="mt-3 text-[16px] text-bad line-through decoration-2">{c.original}</p>
                   <p className="mt-1 flex items-start gap-2 text-[19px] font-bold text-ink">
                     <span className="flex-1">{c.corrected}</span>
-                    <SpeakButton text={c.corrected} speaker="You" />
+                    <TutorSpeakButton text={c.corrected} />
                   </p>
                   {c.spanish && <p className="text-[14px] text-muted">{c.spanish}</p>}
                   {c.explanation && <p className="mt-2 text-[15px]">{c.explanation}</p>}
@@ -923,7 +949,7 @@ function Feedback({ topic, level, result, onAgain, onPick }) {
                   <p className="font-bold text-brand-ink">{b.en}</p>
                   <p className="text-[14px] text-muted">{b.es}</p>
                 </div>
-                <SpeakButton text={b.en} speaker="You" />
+                <TutorSpeakButton text={b.en} />
               </li>
             ))}
           </ul>
@@ -975,6 +1001,11 @@ export default function Talk() {
     if (model && model !== settings.model) setSettings({ ...settings, model });
   }, [status.models]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const voiceTarget = useMemo(
+    () => ({ base: status.mode === "server" ? status.base : null, tts: Boolean(status.tts) }),
+    [status.mode, status.base, status.tts],
+  );
+
   const ready = (status.mode === "server" || status.mode === "direct") && status.ollama && settings.model;
 
   const start = (t) => {
@@ -1025,6 +1056,7 @@ export default function Talk() {
   return (
     <div>
       <Navigation />
+      <TutorVoiceContext.Provider value={voiceTarget}>
       <main className="page">
         <PageHeader
           title="Hablar"
@@ -1101,6 +1133,7 @@ export default function Talk() {
           </>
         )}
       </main>
+      </TutorVoiceContext.Provider>
     </div>
   );
 }
