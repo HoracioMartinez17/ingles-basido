@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+// Recopila todos los textos en inglés de la app que necesitan voz y los imprime como JSON:
+//   [{ id, voice, text, source }]
+// Lo usa scripts/audio/generate_kokoro.py; también sirve para ver qué falta:
+//   node scripts/audio/collect.js --summary
+import phrases from "../../src/data/phrases.js";
+import conversationCourse from "../../src/data/conversationCourse.js";
+import tricks from "../../src/data/tricks.js";
+import { units, levelChecks } from "../../src/data/curriculum.js";
+import {
+  DEFAULT_VOICE,
+  OTHER_VOICE,
+  LEARNER_VOICE,
+  audioId,
+  speechText,
+  voiceFor,
+} from "../../src/lib/audio.js";
+
+const items = new Map();
+const warnings = [];
+
+function add(text, voice, source) {
+  const spoken = speechText(text);
+  // Huecos de ejercicios o textos sin letras no se locutan
+  if (!spoken || spoken.includes("___") || !/[a-z]/i.test(spoken)) return;
+  const id = audioId(text, voice);
+  if (!items.has(id)) items.set(id, { id, voice, text: spoken, source });
+}
+
+function addDialogue(lines, source) {
+  const voices = new Map();
+  for (const line of lines || []) {
+    const voice = voiceFor(line.speaker);
+    const owner = voices.get(voice);
+    if (owner && owner !== line.speaker && !sameLearner(owner, line.speaker)) {
+      warnings.push(`${source}: "${owner}" y "${line.speaker}" comparten la voz ${voice}`);
+    }
+    voices.set(voice, line.speaker);
+    add(line.en, voice, source);
+  }
+}
+
+const LEARNER = ["Waiter", "You", "Horacio"];
+const sameLearner = (a, b) => LEARNER.includes(a) && LEARNER.includes(b);
+
+// 1. Frases (las que ya tienen MP3 de ElevenLabs se quedan con el suyo)
+for (const phrase of phrases) {
+  if (!phrase.audio) add(phrase.english, DEFAULT_VOICE, `phrase-${phrase.id}`);
+}
+
+// 2. Mini curso de conversación y trucos
+for (const block of conversationCourse) {
+  for (const piece of block.blocks) add(piece.english, DEFAULT_VOICE, `course-${block.id}`);
+}
+for (const trick of tricks) {
+  for (const example of trick.examples || []) add(example.english, DEFAULT_VOICE, `trick-${trick.id}`);
+}
+
+// 3. Temario
+for (const unit of units) {
+  for (const word of unit.vocabulary || []) add(word.en, DEFAULT_VOICE, `${unit.id}/vocabulary`);
+  for (const mission of unit.missions || []) {
+    const src = mission.id;
+    addDialogue(mission.listen?.dialogue, `${src}/dialogue`);
+    for (const example of mission.structure?.examples || []) add(example.en, DEFAULT_VOICE, `${src}/examples`);
+    for (const mistake of mission.structure?.commonMistakes || []) add(mistake.right, DEFAULT_VOICE, `${src}/mistakes`);
+    for (const block of mission.exercises || []) {
+      for (const item of block.items || []) {
+        const answer =
+          block.type === "gap-fill" && item.text
+            ? item.text.replace(/_{3,}(\s*\([^)]*\))?/, item.answer)
+            : item.answer;
+        if (typeof answer === "string") add(answer, DEFAULT_VOICE, `${src}/exercises`);
+      }
+    }
+    for (const turn of mission.practice?.turns || []) {
+      add(turn.other, OTHER_VOICE, `${src}/practice`);
+      add(turn.sample, LEARNER_VOICE, `${src}/practice`);
+    }
+    if (mission.writing?.model) add(mission.writing.model, DEFAULT_VOICE, `${src}/writing`);
+  }
+}
+
+// 4. Controles de nivel: audios de comprensión auditiva y preguntas del examinador
+for (const check of levelChecks) {
+  const src = `check-${check.level}`;
+  addDialogue(check.listening?.script, `${src}/listening`);
+  for (const part of check.speaking?.parts || []) {
+    for (const prompt of part.prompts || []) add(prompt, voiceFor("Examiner"), `${src}/speaking`);
+  }
+}
+
+const list = [...items.values()];
+
+if (process.argv.includes("--summary")) {
+  const byVoice = {};
+  for (const item of list) byVoice[item.voice] = (byVoice[item.voice] || 0) + 1;
+  console.log(`${list.length} audios`);
+  console.table(byVoice);
+  warnings.forEach((w) => console.warn("⚠️ ", w));
+} else {
+  warnings.forEach((w) => console.error("⚠️ ", w));
+  process.stdout.write(JSON.stringify(list));
+}

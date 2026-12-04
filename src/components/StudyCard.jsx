@@ -27,11 +27,9 @@ export default function StudyCard({ phrase, showMeaning, reviewInfo, onToggleMea
           <Icon name="speak" size={18} /> {phrase.pronunciation}
         </p>
       )}
-      {phrase.audio && (
-        <div className="mt-5">
-          <AudioPlayer audioUrl={phrase.audio} phraseText={phrase.english} />
-        </div>
-      )}
+      <div className="mt-5">
+        <AudioPlayer audioUrl={phrase.audio} phraseText={phrase.english} />
+      </div>
 
       {showMeaning ? (
         <div className="mt-8 w-full max-w-md border-t border-line pt-6">

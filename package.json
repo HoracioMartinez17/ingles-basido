@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "generate-audio": "node scripts/generate-audio.js",
+    "audio": "python scripts/audio/generate_kokoro.py",
+    "audio:check": "node scripts/audio/collect.js --summary",
     "import-material": "node scripts/import-material.js",
     "import-tricks": "node scripts/import-tricks.js"
   },

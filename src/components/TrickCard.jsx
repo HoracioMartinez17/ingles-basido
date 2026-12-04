@@ -1,5 +1,6 @@
 // VIEW: Un truco gramatical: explicación, ejemplos en contexto y consejo final.
 import Icon from "./ui/Icon";
+import SpeakButton from "./SpeakButton";
 
 const CATEGORY = { grammar: "Tiempos verbales", service: "Servicio al cliente", hotel: "Hotel" };
 
@@ -12,12 +13,15 @@ export default function TrickCard({ trick }) {
 
       <ul className="mt-5 divide-y divide-line rounded-2xl bg-sunken">
         {trick.examples.map((example, index) => (
-          <li key={index} className="p-4">
-            <p className="font-bold">{example.english}</p>
-            <p className="text-[15px] text-ink/75">{example.spanish}</p>
-            {example.pronunciation && (
-              <p className="mt-1 text-[13px] text-muted">{example.pronunciation}</p>
-            )}
+          <li key={index} className="flex items-start gap-3 p-4">
+            <div className="flex-1">
+              <p className="font-bold">{example.english}</p>
+              <p className="text-[15px] text-ink/75">{example.spanish}</p>
+              {example.pronunciation && (
+                <p className="mt-1 text-[13px] text-muted">{example.pronunciation}</p>
+              )}
+            </div>
+            <SpeakButton text={example.english} />
           </li>
         ))}
       </ul>

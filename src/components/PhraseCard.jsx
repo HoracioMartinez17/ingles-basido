@@ -39,11 +39,9 @@ export default function PhraseCard({ phrase }) {
         </p>
       )}
 
-      {phrase.audio && (
-        <div className="mt-4">
-          <AudioPlayer audioUrl={phrase.audio} phraseText={phrase.english} />
-        </div>
-      )}
+      <div className="mt-4">
+        <AudioPlayer audioUrl={phrase.audio} phraseText={phrase.english} />
+      </div>
     </article>
   );
 }

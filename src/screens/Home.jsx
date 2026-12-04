@@ -1,8 +1,10 @@
 // SCREEN: "Tu sesión de hoy". Una sesión guiada en lugar de un menú de opciones.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import AudioPlayer from "../components/AudioPlayer";
+import SpeakButton, { usePlayingToken } from "../components/SpeakButton";
+import { play, stop } from "../lib/player";
 import Icon from "../components/ui/Icon";
 import LevelPill from "../components/ui/LevelPill";
 import TopicScene from "../components/illustrations/TopicScene";
@@ -113,11 +115,9 @@ function ReviewStep({ review }) {
                 <Icon name="speak" size={18} /> {current.pronunciation}
               </p>
             )}
-            {current.audio && (
-              <div className="mt-4">
-                <AudioPlayer audioUrl={current.audio} phraseText={current.english} />
-              </div>
-            )}
+            <div className="mt-4">
+              <AudioPlayer audioUrl={current.audio} phraseText={current.english} />
+            </div>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:flex">
             <button type="button" className="btn-quiet" onClick={() => grade(false)}>
@@ -150,34 +150,81 @@ function Avatar({ speaker, isLearner }) {
   );
 }
 
+const DIALOGUE_TOKEN = "dialogue-all";
+
 function Dialogue({ lines }) {
   const [showSpanish, setShowSpanish] = useState(false);
+  const [showText, setShowText] = useState(true);
+  const [activeLine, setActiveLine] = useState(null);
+  const playing = usePlayingToken();
+  const playingAll = typeof playing === "string" && playing.startsWith(DIALOGUE_TOKEN);
+
+  // Para al salir de la pantalla
+  useEffect(() => () => stop(), []);
+
+  const playAll = async () => {
+    if (playingAll) {
+      stop();
+      setActiveLine(null);
+      return;
+    }
+    for (let i = 0; i < lines.length; i++) {
+      setActiveLine(i);
+      const finished = await play(lines[i].en, { speaker: lines[i].speaker, token: `${DIALOGUE_TOKEN}-${i}` });
+      if (!finished) break;
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    setActiveLine(null);
+  };
+
   return (
     <div className="mt-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-[18px] font-bold">
           <Icon name="headphones" /> Escucha la situación
         </h3>
-        <button type="button" className="chip" onClick={() => setShowSpanish((v) => !v)}>
-          {showSpanish ? "Ocultar español" : "Ver en español"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="chip" onClick={() => setShowText((v) => !v)}>
+            {showText ? "Solo escuchar" : "Ver el texto"}
+          </button>
+          {showText && (
+            <button type="button" className="chip" onClick={() => setShowSpanish((v) => !v)}>
+              {showSpanish ? "Ocultar español" : "Ver en español"}
+            </button>
+          )}
+        </div>
       </div>
+      <button type="button" className="btn-ink mb-5 w-full sm:w-auto" onClick={playAll}>
+        <Icon name={playingAll ? "pause" : "play"} size={18} filled={!playingAll} strokeWidth={playingAll ? 3 : 2} />
+        {playingAll ? "Parar" : "Escuchar el diálogo"}
+      </button>
       <ul className="space-y-3">
         {lines.map((line, i) => (
           <li key={i} className={`flex items-end gap-2.5 ${line.isLearner ? "flex-row-reverse" : ""}`}>
             <Avatar speaker={line.speaker} isLearner={line.isLearner} />
             <div
-              className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
+              className={`flex max-w-[80%] items-start gap-2 rounded-2xl px-4 py-2.5 transition-shadow ${
                 line.isLearner
                   ? "rounded-br-md bg-brand text-white dark:text-ground"
                   : "rounded-bl-md bg-sunken text-ink"
-              }`}
+              } ${activeLine === i ? "ring-2 ring-ink/60 ring-offset-2 ring-offset-surface" : ""}`}
             >
-              <p className={`text-[12px] font-bold ${line.isLearner ? "opacity-80" : "text-muted"}`}>
-                {line.speaker}
-              </p>
-              <p className="text-[16px] leading-snug">{line.en}</p>
-              {showSpanish && <p className="mt-1 text-[14px] opacity-75">{line.es}</p>}
+              <div className="flex-1">
+                <p className={`text-[12px] font-bold ${line.isLearner ? "opacity-80" : "text-muted"}`}>
+                  {line.speaker}
+                </p>
+                {showText ? (
+                  <>
+                    <p className="text-[16px] leading-snug">{line.en}</p>
+                    {showSpanish && <p className="mt-1 text-[14px] opacity-75">{line.es}</p>}
+                  </>
+                ) : (
+                  <p className="text-[16px] leading-snug opacity-60" aria-label="Texto oculto">
+                    ···
+                  </p>
+                )}
+              </div>
+              <SpeakButton text={line.en} speaker={line.speaker} label={`Escuchar a ${line.speaker}`} />
             </div>
           </li>
         ))}
@@ -241,27 +288,34 @@ function MissionStep({ mission: missionApi }) {
           const open = shown.has(i);
           return (
             <li key={i}>
-              <button
-                type="button"
-                onClick={() => showPiece(i)}
-                disabled={open}
-                className={`h-full w-full rounded-2xl border-2 p-4 text-left transition-colors ${
-                  open ? "border-brand bg-brand-soft" : "border-line hover:border-ink/40"
-                }`}
-              >
-                {line.label && <p className="text-[13px] font-semibold text-muted">{line.label}</p>}
-                <p className="mt-0.5 font-semibold">{line.spanish}</p>
-                {open ? (
-                  <>
-                    <p className="mt-2 text-[18px] font-bold text-brand-ink">{line.english}</p>
-                    {line.pronunciation && <p className="text-[14px] text-muted">{line.pronunciation}</p>}
-                  </>
-                ) : (
+              {open ? (
+                <div className="h-full w-full rounded-2xl border-2 border-brand bg-brand-soft p-4">
+                  {line.label && <p className="text-[13px] font-semibold text-muted">{line.label}</p>}
+                  <p className="mt-0.5 font-semibold">{line.spanish}</p>
+                  <div className="mt-2 flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[18px] font-bold text-brand-ink">{line.english}</p>
+                      {line.pronunciation && <p className="text-[14px] text-muted">{line.pronunciation}</p>}
+                    </div>
+                    <SpeakButton text={line.english} speaker={line.speaker} className="text-brand-ink" />
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    showPiece(i);
+                    play(line.english, { speaker: line.speaker, token: `piece-${i}` });
+                  }}
+                  className="h-full w-full rounded-2xl border-2 border-line p-4 text-left transition-colors hover:border-ink/40"
+                >
+                  {line.label && <p className="text-[13px] font-semibold text-muted">{line.label}</p>}
+                  <p className="mt-0.5 font-semibold">{line.spanish}</p>
                   <p className="mt-2 flex items-center gap-1.5 text-[15px] font-bold text-brand">
-                    <Icon name="eye" size={18} /> Ver en inglés
+                    <Icon name="eye" size={18} /> Ver y escuchar en inglés
                   </p>
-                )}
-              </button>
+                </button>
+              )}
             </li>
           );
         })}
@@ -376,11 +430,9 @@ function ProductionStep({ production }) {
               <p className="mt-2 text-[13px] text-muted">Marcadas, las palabras que faltan o están mal escritas.</p>
             </>
           )}
-          {current.audio && (
-            <div className="mt-4">
-              <AudioPlayer audioUrl={current.audio} phraseText={lastCheck.expected} />
-            </div>
-          )}
+          <div className="mt-4">
+            <AudioPlayer audioUrl={current.audio} phraseText={lastCheck.expected} speaker={current.speaker} />
+          </div>
         </div>
       )}
 

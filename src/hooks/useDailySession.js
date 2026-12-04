@@ -61,7 +61,7 @@ export const curriculumMissions = units.flatMap((unit) =>
     const lines = [
       ...dialogue
         .filter((line) => line.isLearner)
-        .map((line) => ({ label: "Tu parte del diálogo", english: line.en, spanish: line.es })),
+        .map((line) => ({ label: "Tu parte del diálogo", english: line.en, spanish: line.es, speaker: line.speaker })),
       ...(mission.structure?.examples || []).map((example) => ({
         label: mission.structure.pattern,
         english: example.en,
@@ -168,6 +168,7 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
       answers: [line.english],
       hint: line.label || null,
       audio: line.audio || null,
+      speaker: line.speaker || null,
     });
   });
 

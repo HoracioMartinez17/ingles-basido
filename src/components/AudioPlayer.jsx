@@ -1,58 +1,27 @@
-// VIEW: Reproductor de audio compacto: reproducir y velocidad
-import { useEffect, useState, useRef } from "react";
+// VIEW: Reproductor de audio compacto: reproducir y velocidad.
+// Usa el MP3 indicado, o el generado para el texto (src/data/audioManifest.json),
+// o la voz del navegador si todavía no hay archivo.
+import { useId, useState } from "react";
 import Icon from "./ui/Icon";
+import { play, stop } from "../lib/player";
+import { usePlayingToken } from "./SpeakButton";
 
-export default function AudioPlayer({ audioUrl, phraseText }) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+const SPEED_OPTIONS = [0.75, 0.85, 1, 1.15, 1.25];
+
+export default function AudioPlayer({ audioUrl, phraseText, speaker }) {
+  const token = useId();
+  const isPlaying = usePlayingToken() === token;
   const [playbackRate, setPlaybackRate] = useState(0.85);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
-  const audioRef = useRef(null);
 
-  const normalizedAudioUrl =
-    audioUrl && audioUrl.startsWith("./audio/")
-      ? audioUrl.replace("./audio/", "/audio/")
-      : audioUrl;
+  const url =
+    audioUrl && audioUrl.startsWith("./audio/") ? audioUrl.replace("./audio/", "/audio/") : audioUrl;
+  const canPlay = Boolean(url || phraseText);
 
-  const SPEED_OPTIONS = [0.75, 0.85, 1, 1.15, 1.25];
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate]);
-
-  const handlePlayPause = async () => {
-    if (!normalizedAudioUrl) return;
-
-    try {
-      if (isPlaying) {
-        audioRef.current?.pause();
-        setIsPlaying(false);
-      } else {
-        setIsLoading(true);
-        if (
-          audioRef.current?.src !==
-          new URL(normalizedAudioUrl, window.location.origin).href
-        ) {
-          audioRef.current.src = normalizedAudioUrl;
-        }
-        if (audioRef.current) {
-          audioRef.current.playbackRate = playbackRate;
-        }
-        await audioRef.current?.play();
-        setIsPlaying(true);
-        setIsLoading(false);
-      }
-    } catch (error) {
-      console.error("Error reproduciendo audio:", error);
-      setIsLoading(false);
-      setIsPlaying(false);
-    }
-  };
-
-  const handleAudioEnd = () => {
-    setIsPlaying(false);
+  const handlePlayPause = () => {
+    if (!canPlay) return;
+    if (isPlaying) stop();
+    else play(phraseText, { url, speaker, rate: playbackRate, token });
   };
 
   return (
@@ -60,22 +29,18 @@ export default function AudioPlayer({ audioUrl, phraseText }) {
       <button
         type="button"
         onClick={handlePlayPause}
-        disabled={!normalizedAudioUrl || isLoading}
+        disabled={!canPlay}
         className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-ground transition-opacity disabled:opacity-40"
-        aria-label={normalizedAudioUrl ? (isPlaying ? "Pausar" : "Escuchar") : "Sin audio"}
+        aria-label={canPlay ? (isPlaying ? "Pausar" : "Escuchar") : "Sin audio"}
       >
-        {isLoading ? (
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-ground border-t-transparent" />
-        ) : (
-          <Icon name={isPlaying ? "pause" : "play"} size={18} filled={!isPlaying} strokeWidth={isPlaying ? 3 : 2} />
-        )}
+        <Icon name={isPlaying ? "pause" : "play"} size={18} filled={!isPlaying} strokeWidth={isPlaying ? 3 : 2} />
       </button>
 
       <div className="relative">
         <button
           type="button"
           onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-          disabled={!normalizedAudioUrl}
+          disabled={!canPlay}
           className="h-11 rounded-full px-3 text-[14px] font-bold tabular-nums text-ink hover:bg-line disabled:opacity-40"
           aria-label="Cambiar velocidad"
         >
@@ -101,22 +66,6 @@ export default function AudioPlayer({ audioUrl, phraseText }) {
           </div>
         )}
       </div>
-
-      <audio
-        ref={audioRef}
-        preload="none"
-        onLoadedMetadata={() => {
-          if (audioRef.current) {
-            audioRef.current.playbackRate = playbackRate;
-          }
-        }}
-        onEnded={handleAudioEnd}
-        onError={() => {
-          console.error("Error cargando el audio:", normalizedAudioUrl);
-          setIsPlaying(false);
-          setIsLoading(false);
-        }}
-      />
     </div>
   );
 }
