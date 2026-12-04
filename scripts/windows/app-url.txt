@@ -1,0 +1,4 @@
+# Web que abre el icono "Ruta B1" (la primera linea que empiece por http).
+# Mientras las PR no esten fusionadas, la vista previa de la rama tiene la pantalla Hablar.
+# Despues de fusionar, cambiala por: https://ingles-basido-2zt.pages.dev/hablar
+https://claude-project-thread-27eb8t.ingles-basido-2zt.pages.dev/hablar

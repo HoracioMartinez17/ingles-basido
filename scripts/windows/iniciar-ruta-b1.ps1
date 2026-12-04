@@ -4,8 +4,8 @@
 #   3. La app en el navegador, en la pantalla «Hablar»
 # Lo lanza el acceso directo del escritorio (crear-acceso-directo.bat).
 
-# Web que se abre. Cámbiala si quieres otra (por ejemplo http://localhost:5173/hablar).
-$AppUrl = "https://ingles-basido-2zt.pages.dev/hablar"
+# La web que se abre está en app-url.txt (se lee después de actualizar el proyecto,
+# así un cambio de dirección llega solo con el git pull).
 
 $ErrorActionPreference = "SilentlyContinue"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
@@ -81,6 +81,12 @@ if (Test-Url "http://127.0.0.1:8765/health") {
 }
 
 # ---------- 3. La app ----------
+$AppUrl = "https://ingles-basido-2zt.pages.dev/hablar"
+$UrlFile = Join-Path $PSScriptRoot "app-url.txt"
+if (Test-Path $UrlFile) {
+    $line = (Get-Content $UrlFile | Where-Object { $_ -match '^\s*https?://' } | Select-Object -First 1)
+    if ($line) { $AppUrl = $line.Trim() }
+}
 Write-Host "  ...  Abriendo la app"
 Start-Process $AppUrl
 Write-Host ""
