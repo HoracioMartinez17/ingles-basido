@@ -185,6 +185,9 @@ export const ProgressProvider = ({ children }) => {
         if (!isCorrect) {
           next.errors = withError(item.errors, { at: now, source, given, expected });
           next.srs = { ...scheduleCard(item.srs || createDefaultCard(now), 1, now), dueAt: now };
+        } else if (!item.srs) {
+          // Acierto a la primera: entra en el repaso espaciado como "bien" (vuelve en unos días)
+          next.srs = scheduleCard(createDefaultCard(now), 4, now);
         }
         return next;
       });

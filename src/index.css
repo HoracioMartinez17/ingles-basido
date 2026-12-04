@@ -125,8 +125,16 @@ h3 {
   .chip-on {
     @apply border-ink bg-ink text-ground hover:border-ink;
   }
+  /* Texto oscuro sobre verde y ámbar (y sobre todos en modo oscuro, con colores más claros);
+     blanco solo sobre el rojo B1 en modo claro. Todas las combinaciones superan 4.5:1. */
   .level-pill {
-    @apply inline-flex h-7 items-center rounded-full px-3 text-[13px] font-extrabold text-white;
+    @apply inline-flex h-7 items-center rounded-full px-3 text-[13px] font-extrabold text-[#14171c];
+  }
+  .level-pill-b1 {
+    @apply text-white;
+  }
+  html.dark .level-pill-b1 {
+    @apply text-[#14171c];
   }
 }
 

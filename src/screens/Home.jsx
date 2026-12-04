@@ -116,7 +116,7 @@ function ReviewStep({ review }) {
               </p>
             )}
             <div className="mt-4">
-              <AudioPlayer audioUrl={current.audio} phraseText={current.english} />
+              <AudioPlayer audioUrl={current.audio} phraseText={current.english} speaker={current.speaker} />
             </div>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:flex">

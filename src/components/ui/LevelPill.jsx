@@ -6,7 +6,7 @@ export const LEVEL_SOFT = { A1: "bg-a1-soft", A2: "bg-a2-soft", B1: "bg-b1-soft"
 export default function LevelPill({ level, className = "" }) {
   if (!level) return null;
   return (
-    <span className={`level-pill ${LEVEL_BG[level] || "bg-ink"} ${level === "A2" ? "!text-ink" : ""} ${className}`}>
+    <span className={`level-pill ${LEVEL_BG[level] || "bg-ink"} ${level === "B1" ? "level-pill-b1" : ""} ${className}`}>
       {level}
     </span>
   );

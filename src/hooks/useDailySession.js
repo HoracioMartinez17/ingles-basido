@@ -83,6 +83,22 @@ export const curriculumMissions = units.flatMap((unit) =>
   }),
 );
 
+// Piezas de las misiones como tarjetas de repaso propias (id "m:<misión>:<n>"), para que
+// sus fallos y aciertos entren en el repaso espaciado igual que las frases.
+export const missionPieceId = (missionId, index) => `m:${missionId}:${index}`;
+
+export const missionPieces = curriculumMissions.flatMap((mission) =>
+  mission.lines.map((line, index) => ({
+    id: missionPieceId(mission.id, index),
+    english: line.english,
+    spanish: line.spanish,
+    pronunciation: line.pronunciation || null,
+    speaker: line.speaker || null,
+    unit: mission.unitId,
+    missionId: mission.id,
+  })),
+);
+
 function todayKey(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -114,19 +130,21 @@ function isProducible(line) {
   return line?.english && !line.english.includes("...") && !line.english.includes("/");
 }
 
-function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }) {
+function buildPlan({ phrases, pieces = [], missions, reviewLimit, productionCount, progress }) {
   const now = Date.now();
-  const byId = new Map(phrases.map((p) => [p.id, p]));
+  // Repasables: frases del catálogo + piezas de misión ya practicadas
+  const reviewable = [...phrases, ...pieces];
+  const byId = new Map(reviewable.map((p) => [p.id, p]));
   const getDueAt = (phrase) => progress.items[String(phrase.id)]?.srs?.dueAt ?? null;
 
   // 1. Repasos: frases vencidas + frases falladas recientemente
-  const due = phrases
+  const due = reviewable
     .map((phrase) => ({ phrase, dueAt: getDueAt(phrase) }))
     .filter((item) => item.dueAt != null && item.dueAt <= now)
     .sort((a, b) => a.dueAt - b.dueAt)
     .map((item) => item.phrase.id);
 
-  const idByKey = new Map(phrases.map((p) => [String(p.id), p.id]));
+  const idByKey = new Map(reviewable.map((p) => [String(p.id), p.id]));
   const erroredIds = progress.errorItemIds
     .map((key) => idByKey.get(String(key)))
     .filter((id) => id != null)
@@ -152,6 +170,7 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
       answers: [phrase.english],
       hint: phrase.tip || null,
       audio: phrase.audio || null,
+      speaker: phrase.speaker || null,
     });
   };
 
@@ -162,7 +181,7 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
   missionLines.forEach((line, index) => {
     production.push({
       key: `${mission.id}-${index}`,
-      phraseId: null,
+      phraseId: missionPieceId(mission.id, mission.lines.indexOf(line)),
       missionId: mission.id,
       prompt: line.spanish,
       answers: [line.english],
@@ -213,13 +232,14 @@ function loadPlan(options) {
 
 export function useDailySession({
   phrases = defaultPhrases,
+  pieces = missionPieces,
   missions = curriculumMissions.length ? curriculumMissions : courseMissions,
   reviewLimit = 8,
   productionCount = 6,
 } = {}) {
   const progress = useProgress();
   const [plan, setPlan] = useState(() =>
-    loadPlan({ phrases, missions, reviewLimit, productionCount, progress }),
+    loadPlan({ phrases, pieces, missions, reviewLimit, productionCount, progress }),
   );
   const [revealed, setRevealed] = useState(false);
 
@@ -235,7 +255,7 @@ export function useDailySession({
       if (todayKey() === plan.date) return;
       setRevealed(false);
       setActiveStepId(null);
-      setPlan(buildPlan({ phrases, missions, reviewLimit, productionCount, progress }));
+      setPlan(buildPlan({ phrases, pieces, missions, reviewLimit, productionCount, progress }));
     };
     const onVisibility = () => document.visibilityState === "visible" && checkDay();
     window.addEventListener("focus", checkDay);
@@ -246,9 +266,12 @@ export function useDailySession({
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(timer);
     };
-  }, [plan.date, phrases, missions, reviewLimit, productionCount, progress]);
+  }, [plan.date, phrases, pieces, missions, reviewLimit, productionCount, progress]);
 
-  const phraseById = useMemo(() => new Map(phrases.map((p) => [p.id, p])), [phrases]);
+  const phraseById = useMemo(
+    () => new Map([...phrases, ...pieces].map((p) => [p.id, p])),
+    [phrases, pieces],
+  );
 
   const reviewItems = useMemo(
     () => plan.reviewIds.map((id) => phraseById.get(id)).filter(Boolean),
@@ -375,7 +398,7 @@ export function useDailySession({
   const restartToday = () => {
     setRevealed(false);
     setActiveStepId(null);
-    setPlan(buildPlan({ phrases, missions, reviewLimit, productionCount, progress }));
+    setPlan(buildPlan({ phrases, pieces, missions, reviewLimit, productionCount, progress }));
   };
 
   return {
