@@ -27,7 +27,7 @@ const levelChecks = [
     reading: {
       instruction: "Lee el cartel del hotel y responde.",
       text:
-        "WELCOME TO THE SEAVIEW HOTEL\nBreakfast: 7:00–10:30, restaurant (ground floor).\nPool: 9:00–19:00. Towels at the pool bar. Please show your room card.\nGym: first floor, next to the lift. Open 24 hours.\nThe restaurant is closed on Mondays for dinner.\nFree Wi-Fi. Password: SEAVIEW2026.",
+        "WELCOME TO THE SEAVIEW HOTEL\nBreakfast: 7:00–10:30, restaurant (ground floor).\nPool: 9:00–19:00. Towels at the pool bar. Please show your room card.\nGym: first floor, next to the lift. Open 24 hours.\nThe restaurant is closed on Mondays for dinner.\nFree Wi-Fi in all rooms. Ask at reception for the code.",
       questions: [
         { type: "choice", q: "Where is the gym?", options: ["On the ground floor", "On the first floor, next to the lift", "Next to the pool"], answer: 1 },
         { type: "choice", q: "What do you need for a towel?", options: ["Money", "Your room card", "Your passport"], answer: 1 },
