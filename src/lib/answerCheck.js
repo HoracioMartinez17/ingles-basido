@@ -84,6 +84,32 @@ function diffWords(expected, given) {
   });
 }
 
+// Palabras que cambian el significado: deben coincidir exactamente
+const CRITICAL_WORDS = new Set([
+  "not", "no", "never", "cannot", "nothing", "nobody",
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "twenty", "thirty", "hundred",
+  "yesterday", "today", "tomorrow", "before", "after",
+]);
+
+// "Casi" solo si están las mismas palabras, en el mismo orden, y cada una tiene
+// como mucho un error de tecleo (dos en palabras largas). Una negación omitida,
+// un número distinto o una palabra cambiada cuentan como fallo.
+function isTypoOnly(expected, given) {
+  const expectedWords = expected.split(" ");
+  const givenWords = given.split(" ");
+  if (expectedWords.length !== givenWords.length) return false;
+
+  return expectedWords.every((word, i) => {
+    const other = givenWords[i];
+    if (word === other) return true;
+    if (CRITICAL_WORDS.has(word) || CRITICAL_WORDS.has(other)) return false;
+    if (/\d/.test(word) || /\d/.test(other)) return false;
+    if (word.length <= 3) return false;
+    return levenshtein(word, other) <= (word.length >= 7 ? 2 : 1);
+  });
+}
+
 /**
  * Compara la respuesta escrita con una o varias respuestas válidas.
  * Devuelve { verdict: "correct" | "almost" | "wrong", expected, words }.
@@ -108,9 +134,7 @@ export function checkAnswer(given, accepted) {
 
   let verdict = "wrong";
   if (best.distance === 0) verdict = "correct";
-  // Pequeños errores de tecleo: hasta ~15 % de caracteres, mínimo 1
-  else if (best.distance <= Math.max(1, Math.round(best.normalizedExpected.length * 0.15)))
-    verdict = "almost";
+  else if (isTypoOnly(best.normalizedExpected, normalizedGiven)) verdict = "almost";
 
   return {
     verdict,

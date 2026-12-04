@@ -151,11 +151,11 @@ function Dialogue({ lines }) {
 }
 
 function MissionStep({ mission: missionApi }) {
-  const { mission, complete } = missionApi;
-  const [shown, setShown] = useState({});
+  const { mission, complete, showPiece } = missionApi;
   if (!mission) return null;
 
-  const allShown = mission.lines.every((_, i) => shown[i]);
+  const shown = new Set(missionApi.shown);
+  const allShown = mission.lines.every((_, i) => shown.has(i));
 
   return (
     <div>
@@ -198,7 +198,7 @@ function MissionStep({ mission: missionApi }) {
               <p className="text-sm text-gray-500 dark:text-gray-400">{line.label}</p>
             )}
             <p className="font-medium text-gray-800 dark:text-gray-100">{line.spanish}</p>
-            {shown[i] ? (
+            {shown.has(i) ? (
               <div className="mt-2">
                 <p className="text-lg font-semibold text-blue-800 dark:text-blue-200">
                   {line.english}
@@ -213,7 +213,7 @@ function MissionStep({ mission: missionApi }) {
               <button
                 type="button"
                 className="mt-2 text-blue-600 dark:text-blue-300 font-semibold hover:underline"
-                onClick={() => setShown((prev) => ({ ...prev, [i]: true }))}
+                onClick={() => showPiece(i)}
               >
                 Ver en inglés
               </button>
@@ -262,16 +262,21 @@ function ProductionStep({ production }) {
   const [showHint, setShowHint] = useState(false);
   if (!current) return null;
 
-  const onSubmit = (event) => {
-    event.preventDefault();
+  const shownText = lastCheck ? lastCheck.given : text;
+
+  const advance = () => {
     if (lastCheck) next();
     else if (text.trim()) submit(text);
+  };
+  const onSubmit = (event) => {
+    event.preventDefault();
+    advance();
   };
 
   const style = lastCheck && VERDICT_STYLE[lastCheck.verdict];
 
   return (
-    <form onSubmit={onSubmit}>
+    <div>
       <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
         Frase {index + 1} de {items.length}. Escríbela entera en inglés.
       </p>
@@ -279,10 +284,11 @@ function ProductionStep({ production }) {
         {current.prompt}
       </p>
 
+      <form onSubmit={onSubmit}>
       <input
         autoFocus
         type="text"
-        value={text}
+        value={shownText}
         onChange={(e) => setText(e.target.value)}
         readOnly={!!lastCheck}
         autoComplete="off"
@@ -307,6 +313,8 @@ function ProductionStep({ production }) {
           )}
         </div>
       )}
+
+      </form>
 
       {lastCheck && (
         <div className={`mt-4 p-4 rounded-lg border-2 ${style.box}`}>
@@ -343,10 +351,15 @@ function ProductionStep({ production }) {
         </div>
       )}
 
-      <button type="submit" className={`${primaryBtn} mt-4`} disabled={!lastCheck && !text.trim()}>
+      <button
+        type="button"
+        className={`${primaryBtn} mt-4`}
+        onClick={advance}
+        disabled={!lastCheck && !text.trim()}
+      >
         {lastCheck ? "Siguiente" : "Comprobar"}
       </button>
-    </form>
+    </div>
   );
 }
 

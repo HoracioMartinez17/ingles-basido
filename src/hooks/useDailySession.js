@@ -173,7 +173,10 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
 
   erroredIds.slice(0, 2).forEach((id) => pushPhrase(byId.get(id)));
 
-  const unseen = phrases.filter((p) => getDueAt(p) == null);
+  // Nuevas: sin tarjeta de repaso ni ningún intento registrado
+  const unseen = phrases.filter(
+    (p) => getDueAt(p) == null && !(progress.items[String(p.id)]?.stats?.attempts > 0),
+  );
   // Primero las frases nuevas de la unidad de la misión
   unseen.sort(
     (a, b) =>
@@ -195,8 +198,8 @@ function buildPlan({ phrases, missions, reviewLimit, productionCount, progress }
     production: production.slice(0, productionCount),
     progress: {
       review: { index: 0, results: [] },
-      mission: { done: false },
-      production: { index: 0, results: [] },
+      mission: { done: false, shown: [] },
+      production: { index: 0, results: [], pending: null },
     },
   };
 }
@@ -218,12 +221,31 @@ export function useDailySession({
     loadPlan({ phrases, missions, reviewLimit, productionCount, progress }),
   );
   const [revealed, setRevealed] = useState(false);
-  const [lastCheck, setLastCheck] = useState(null);
+
   const [activeStepId, setActiveStepId] = useState(null);
 
   useEffect(() => {
     storage.writeJson(SESSION_KEY, plan);
   }, [plan]);
+
+  // Si la app sigue abierta al cambiar de día, prepara la sesión nueva
+  useEffect(() => {
+    const checkDay = () => {
+      if (todayKey() === plan.date) return;
+      setRevealed(false);
+      setActiveStepId(null);
+      setPlan(buildPlan({ phrases, missions, reviewLimit, productionCount, progress }));
+    };
+    const onVisibility = () => document.visibilityState === "visible" && checkDay();
+    window.addEventListener("focus", checkDay);
+    document.addEventListener("visibilitychange", onVisibility);
+    const timer = window.setInterval(checkDay, 60 * 1000);
+    return () => {
+      window.removeEventListener("focus", checkDay);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(timer);
+    };
+  }, [plan.date, phrases, missions, reviewLimit, productionCount, progress]);
 
   const phraseById = useMemo(() => new Map(phrases.map((p) => [p.id, p])), [phrases]);
 
@@ -268,17 +290,26 @@ export function useDailySession({
   };
 
   // --- Misión -------------------------------------------------------------
+  const shownPieces = plan.progress.mission.shown || [];
+  const showPiece = (index) =>
+    updateProgress("mission", (state) => ({
+      ...state,
+      shown: [...new Set([...(state.shown || []), index])],
+    }));
+
   const completeMission = () => {
     if (!mission) return;
     const done = storage.readJson(MISSIONS_DONE_KEY, []);
     if (!done.includes(mission.id)) {
       storage.writeJson(MISSIONS_DONE_KEY, [...done, mission.id]);
     }
-    updateProgress("mission", () => ({ done: true }));
+    updateProgress("mission", (state) => ({ ...state, done: true }));
   };
 
   // --- Producción ---------------------------------------------------------
   const currentProduction = plan.production[plan.progress.production.index] || null;
+  // La respuesta ya comprobada se guarda en el plan: recargar no permite repetir el intento
+  const lastCheck = plan.progress.production.pending || null;
 
   const submitProduction = (text) => {
     if (!currentProduction || lastCheck) return lastCheck;
@@ -292,7 +323,10 @@ export function useDailySession({
         expected: result.expected,
       });
     }
-    setLastCheck({ ...result, given: text });
+    updateProgress("production", (state) => ({
+      ...state,
+      pending: { ...result, given: text },
+    }));
     return result;
   };
 
@@ -318,10 +352,10 @@ export function useDailySession({
         mission.canDo.forEach((item) => progress.recordCanDo(item.id, success));
       }
     }
-    setLastCheck(null);
     updateProgress("production", (state) => ({
       index: state.index + 1,
       results: [...state.results, entry],
+      pending: null,
     }));
   };
 
@@ -339,7 +373,6 @@ export function useDailySession({
 
   const restartToday = () => {
     setRevealed(false);
-    setLastCheck(null);
     setActiveStepId(null);
     setPlan(buildPlan({ phrases, missions, reviewLimit, productionCount, progress }));
   };
@@ -363,6 +396,8 @@ export function useDailySession({
     },
     mission: {
       mission,
+      shown: shownPieces,
+      showPiece,
       complete: completeMission,
       done: missionDone,
     },
