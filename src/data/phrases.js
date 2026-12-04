@@ -1,7 +1,11 @@
 // MODEL: Datos de frases para estudiar inglés de camarero
+// level (A1/A2/B1), topics y unit enlazan cada frase con el temario de src/data/curriculum.js
 const phrases = [
   {
     id: 1,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-welcome",
     english: "Good morning",
     spanish: "Buenos días",
     pronunciation: "Gud mórnin",
@@ -9,6 +13,9 @@ const phrases = [
   },
   {
     id: 2,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-welcome",
     english: "Good afternoon",
     spanish: "Buenas tardes",
     pronunciation: "Gud aftérnun",
@@ -16,6 +23,9 @@ const phrases = [
   },
   {
     id: 3,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-welcome",
     english: "Good evening",
     spanish: "Buenas noches",
     pronunciation: "Gud ívning",
@@ -23,6 +33,9 @@ const phrases = [
   },
   {
     id: 4,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-welcome",
     english: "Welcome",
     spanish: "Bienvenidos",
     pronunciation: "Uélcom",
@@ -30,6 +43,9 @@ const phrases = [
   },
   {
     id: 5,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "Table for two?",
     spanish: "¿Mesa para dos?",
     pronunciation: "Teibol for tú",
@@ -37,6 +53,9 @@ const phrases = [
   },
   {
     id: 6,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "What would you like to drink?",
     spanish: "¿Qué le gustaría beber?",
     pronunciation: "Guat wud yu láik tu drínk",
@@ -44,6 +63,9 @@ const phrases = [
   },
   {
     id: 7,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "Still or sparkling water?",
     spanish: "¿Agua sin gas o con gas?",
     pronunciation: "Estíl or spárklin uóter",
@@ -51,6 +73,9 @@ const phrases = [
   },
   {
     id: 8,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "I'll bring it right away.",
     spanish: "Se lo traigo enseguida",
     pronunciation: "Ail bringuit ráit awéi",
@@ -58,6 +83,9 @@ const phrases = [
   },
   {
     id: 9,
+    level: "A1",
+    topics: ["restaurant", "customer-care"],
+    unit: "a1-drinks",
     english: "One moment, please.",
     spanish: "Un momento, por favor",
     pronunciation: "Uan móument plis",
@@ -65,6 +93,9 @@ const phrases = [
   },
   {
     id: 10,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Enjoy your meal.",
     spanish: "Que disfrute la comida",
     pronunciation: "Enyói yor míl",
@@ -72,6 +103,9 @@ const phrases = [
   },
   {
     id: 11,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Is everything okay?",
     spanish: "¿Todo bien?",
     pronunciation: "Is éverizin okéi",
@@ -79,6 +113,9 @@ const phrases = [
   },
   {
     id: 12,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Do you need anything else?",
     spanish: "¿Necesita algo más?",
     pronunciation: "Du yu níid éni-zin els",
@@ -86,6 +123,9 @@ const phrases = [
   },
   {
     id: 13,
+    level: "A1",
+    topics: ["hotel", "restaurant"],
+    unit: "a1-places",
     english: "Breakfast is until 10:30.",
     spanish: "El desayuno es hasta las 10:30",
     pronunciation: "Brékfast is antíl ten thérti",
@@ -93,6 +133,9 @@ const phrases = [
   },
   {
     id: 14,
+    level: "A1",
+    topics: ["hotel", "restaurant"],
+    unit: "a1-places",
     english: "The buffet is over there.",
     spanish: "El buffet está allí",
     pronunciation: "De buféi is óuver dér",
@@ -100,6 +143,9 @@ const phrases = [
   },
   {
     id: 15,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-diet",
     english: "We have gluten‑free options.",
     spanish: "Tenemos opciones sin gluten",
     pronunciation: "Wi jav glúten frí ópshons",
@@ -107,6 +153,9 @@ const phrases = [
   },
   {
     id: 16,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "Coffee or tea?",
     spanish: "¿Café o té?",
     pronunciation: "Cófí or tí",
@@ -114,6 +163,9 @@ const phrases = [
   },
   {
     id: 17,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "Red wine, white wine or rosé?",
     spanish: "¿Vino tinto, blanco o rosado?",
     pronunciation: "Red uáin, uait uáin or roséi",
@@ -121,6 +173,9 @@ const phrases = [
   },
   {
     id: 18,
+    level: "A1",
+    topics: ["hotel", "restaurant"],
+    unit: "a1-places",
     english: "The toilet is over there.",
     spanish: "El baño está allí",
     pronunciation: "De tóilet is óuver dér",
@@ -128,6 +183,9 @@ const phrases = [
   },
   {
     id: 19,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-welcome",
     english: "Follow me, please.",
     spanish: "Sígame, por favor",
     pronunciation: "Fólou mí plis",
@@ -135,6 +193,9 @@ const phrases = [
   },
   {
     id: 20,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-welcome",
     english: "Here you are.",
     spanish: "Aquí tiene",
     pronunciation: "Jír yu ar",
@@ -142,6 +203,9 @@ const phrases = [
   },
   {
     id: 21,
+    level: "A1",
+    topics: ["restaurant", "customer-care"],
+    unit: "a1-welcome",
     english: "Thank you very much.",
     spanish: "Muchas gracias",
     pronunciation: "Zenk yu véri mach",
@@ -149,6 +213,9 @@ const phrases = [
   },
   {
     id: 22,
+    level: "B1",
+    topics: ["customer-care", "restaurant"],
+    unit: "b1-complaint",
     english: "I'll ask my colleague and I'll be right back.",
     spanish: "Se lo preguntaré a mi compañero y vuelvo enseguida.",
     pronunciation: "Ail ask mai cólig and ail bi rait bák",
@@ -158,6 +225,9 @@ const phrases = [
   },
   {
     id: 23,
+    level: "B1",
+    topics: ["past", "restaurant"],
+    unit: "b1-experiences",
     english: "Has he already been served?",
     spanish: "¿Ya ha sido atendido?",
     pronunciation: "Jaz ji olrédi bin sérvd",
@@ -167,6 +237,9 @@ const phrases = [
   },
   {
     id: 24,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Would you like me to take your order?",
     spanish: "¿Quiere que le tome la orden?",
     pronunciation: "Wud yu láik mi tu teik yor órder",
@@ -176,6 +249,9 @@ const phrases = [
   },
   {
     id: 25,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "How can I help you?",
     spanish: "¿En qué puedo ayudarlo?",
     pronunciation: "Jau can ai jelp yu",
@@ -185,6 +261,9 @@ const phrases = [
   },
   {
     id: 26,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Can I clear this for you?",
     spanish: "¿Puedo recogerlo?",
     pronunciation: "Can ai clír dis for yu",
@@ -194,6 +273,9 @@ const phrases = [
   },
   {
     id: 27,
+    level: "B1",
+    topics: ["past", "restaurant"],
+    unit: "b1-experiences",
     english: "Is he finished?",
     spanish: "¿Ya ha terminado?", 
     pronunciation: "Is ji fínisht",
@@ -203,6 +285,9 @@ const phrases = [
   },
   {
     id: 28,
+    level: "A2",
+    topics: ["past", "restaurant"],
+    unit: "a2-day-off",
     english: "I served the table.",
     spanish: "Atendí la mesa.",
     pronunciation: "Ai sérvd de teibol",
@@ -212,6 +297,9 @@ const phrases = [
   },
   {
     id: 29,
+    level: "A2",
+    topics: ["plans", "restaurant"],
+    unit: "a2-plans",
     english: "I will check with the kitchen.",
     spanish: "Voy a consultarlo con cocina.",
     pronunciation: "Ai wil chek guiz de kíchen",
@@ -221,6 +309,9 @@ const phrases = [
   },
   {
     id: 30,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "If you need anything, just let me know.",
     spanish: "Si necesita algo, avíseme.",
     pronunciation: "If yu níid éni-zin, yast let mi nóu",
@@ -230,6 +321,9 @@ const phrases = [
   },
   {
     id: 31,
+    level: "A2",
+    topics: ["hotel", "restaurant"],
+    unit: "a2-payment",
     english: "We are going to bring your bill now.",
     spanish: "Vamos a traerle la cuenta ahora.",
     pronunciation: "Wi ar góuin tu bring yor bil náu",
@@ -239,6 +333,9 @@ const phrases = [
   },
   {
     id: 32,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Hello! Would you like a drink, Sir?",
     spanish: "¿Le gustaría una bebida, señor? (El Ataque)",
     pronunciation: "Jelóu! uud iú láik a drink, ser?",
@@ -247,6 +344,9 @@ const phrases = [
   },
   {
     id: 33,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Are you ready to order?",
     spanish: "¿Están listos para pedir?",
     pronunciation: "Ar iú ré-di tu ór-der?",
@@ -256,6 +356,9 @@ const phrases = [
   },
   {
     id: 34,
+    level: "B1",
+    topics: ["customer-care", "restaurant"],
+    unit: "b1-complaint",
     english: "One moment, please. My colleague will take your order.",
     spanish: "Un momento, por favor. Mi compañero le tomará nota.",
     pronunciation: "Uán mó-ment, plis. Mai có-lig uil téik iór ór-der",
@@ -265,6 +368,9 @@ const phrases = [
   },
   {
     id: 35,
+    level: "B1",
+    topics: ["customer-care", "restaurant"],
+    unit: "b1-complaint",
     english: "I'll go and find my coworker so he can help you. I'll be right back.",
     spanish: "Iré a buscar a mi compañero para que le ayude. Vuelvo enseguida.",
     pronunciation: "Ail góu and fáind mai có-uér-ker só ji can jelp iú. Ail bi ráit bak",
@@ -274,6 +380,9 @@ const phrases = [
   },
   {
     id: 36,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Here are your drinks, Sir. Enjoy!",
     spanish: "Aquí tienen sus bebidas, señor. ¡Que las disfruten!",
     pronunciation: "Jiar ar iór drinks, ser. En-chói!",
@@ -282,6 +391,9 @@ const phrases = [
   },
   {
     id: 37,
+    level: "A1",
+    topics: ["restaurant"],
+    unit: "a1-drinks",
     english: "With ice and lemon?",
     spanish: "¿Con hielo y limón?",
     pronunciation: "Wiz áis and lé-mon?",
@@ -290,6 +402,9 @@ const phrases = [
   },
   {
     id: 38,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "Excuse me, may I remove it?",
     spanish: "Disculpe, ¿puedo retirarlo? (Plato/Copa)",
     pronunciation: "Ex-kiús mi, méi ai ri-múv it?",
@@ -299,6 +414,9 @@ const phrases = [
   },
   {
     id: 39,
+    level: "A2",
+    topics: ["restaurant"],
+    unit: "a2-full-order",
     english: "My pleasure.",
     spanish: "Un placer / De nada (Elegante)",
     pronunciation: "Mai plé-shur",
@@ -307,6 +425,9 @@ const phrases = [
   },
   {
     id: 40,
+    level: "A2",
+    topics: ["hotel"],
+    unit: "a2-payment",
     english: "Sorry, no cash here. Only card or room charge.",
     spanish: "Lo siento, aquí no efectivo. Solo tarjeta o cargo a la habitación.",
     pronunciation: "Só-ri, nou cash jiar. Óun-li card or rum charch",
@@ -316,6 +437,9 @@ const phrases = [
   },
   {
     id: 41,
+    level: "A2",
+    topics: ["hotel"],
+    unit: "a2-payment",
     english: "Room number and surname, please.",
     spanish: "Número de habitación y apellido, por favor.",
     pronunciation: "Rum nám-ber and sér-neim, plis",
@@ -324,6 +448,9 @@ const phrases = [
   },
   {
     id: 42,
+    level: "B1",
+    topics: ["customer-care", "restaurant"],
+    unit: "b1-complaint",
     english: "I'm sorry, I haven't taken your drinks yet. First the drinks, please!",
     spanish:
       "Lo siento, aún no he apuntado sus bebidas. ¡Primero las bebidas, por favor!",
@@ -334,6 +461,9 @@ const phrases = [
   },
   {
     id: 43,
+    level: "A2",
+    topics: ["hotel"],
+    unit: "a2-payment",
     english:
       "The machine is not working, there is no signal here. Can you repeat, please?",
     spanish: "La máquina no funciona, no hay señal aquí. ¿Puede repetir, por favor?",
@@ -344,6 +474,9 @@ const phrases = [
   },
   {
     id: 44,
+    level: "A2",
+    topics: ["hotel"],
+    unit: "a2-payment",
     english: "I'm sorry, can you show me here, please?",
     spanish: "Lo siento, ¿puede enseñármelo aquí (en el TPV), por favor?",
     pronunciation: "Aim só-ri, can iú shóu mi jiar, plis?",
@@ -353,6 +486,9 @@ const phrases = [
   },
   {
     id: 45,
+    level: "B1",
+    topics: ["restaurant", "customer-care"],
+    unit: "b1-recommend",
     english: "This gift is for you, from the hotel. Enjoy your stay!",
     spanish: "Este regalo es para usted, de parte del hotel. ¡Disfrute su estancia!",
     pronunciation: "Dis guift is for iú, from de jo-tél. En-chói iór estéi!",
@@ -361,6 +497,9 @@ const phrases = [
   },
   {
     id: 46,
+    level: "B1",
+    topics: ["restaurant", "customer-care"],
+    unit: "b1-recommend",
     english: "Nice to see you again! The usual?",
     spanish: "¡Qué bueno verles otra vez! ¿Lo de siempre? (Huéspedes habituales)",
     pronunciation: "Náis tu si iú a-guén! De iú-shual!",
@@ -370,6 +509,9 @@ const phrases = [
   },
   {
     id: 47,
+    level: "B1",
+    topics: ["work", "customer-care"],
+    unit: "b1-work-story",
     english:
       "My English is very basic, but I am learning for you, to give you a better service. Step by step!",
     spanish:
@@ -382,6 +524,9 @@ const phrases = [
   },
   {
     id: 48,
+    level: "B1",
+    topics: ["work", "customer-care"],
+    unit: "b1-work-story",
     english:
       "I can only say basic things about the service; I would love to be able to speak and understand them.",
     spanish:
@@ -394,6 +539,9 @@ const phrases = [
   },
   {
     id: 49,
+    level: "B1",
+    topics: ["work", "about-me"],
+    unit: "b1-work-story",
     english: "Did I say it correctly?",
     spanish: "¿Lo he dicho bien? (Para jugar con el cliente)",
     pronunciation: "did ai séi it co-réct-li?",
@@ -403,6 +551,9 @@ const phrases = [
   },
   {
     id: 50,
+    level: "A2",
+    topics: ["past", "daily-life"],
+    unit: "a2-day-off",
     english:
       "Yes, my day off was good. In the morning I did my laundry, then I went to the beach, and afterwards I went to see the World Cup opening ceremony with some friends.",
     spanish:
@@ -415,6 +566,9 @@ const phrases = [
   },
   {
     id: 51,
+    level: "B1",
+    topics: ["opinions", "daily-life"],
+    unit: "b1-opinions",
     english: "It's the same.",
     spanish: "Es lo mismo / Da igual",
     pronunciation: "Its de séim",

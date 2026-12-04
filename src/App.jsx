@@ -1,5 +1,7 @@
 // App.jsx: Componente raíz con rutas
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import { stop as stopAudio } from "./lib/player";
 import Home from "./screens/Home";
 import Phrases from "./screens/Phrases";
 import Study from "./screens/Study";
@@ -7,22 +9,37 @@ import Tricks from "./screens/Tricks";
 import ConversationCourse from "./screens/ConversationCourse";
 import Exam from "./screens/Exam";
 import Favorites from "./screens/Favorites";
+import Path from "./screens/Path";
+import Talk from "./screens/Talk";
 import { FavoritesProvider } from "./context/FavoritesContext";
+import { ProgressProvider } from "./context/ProgressContext";
+
+// Al cambiar de pantalla se corta cualquier audio que esté sonando
+function StopAudioOnNavigate() {
+  const { pathname } = useLocation();
+  useEffect(() => stopAudio, [pathname]);
+  return null;
+}
 
 export default function App() {
   return (
-    <FavoritesProvider>
-      <Router>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/phrases" element={<Phrases />} />
-          <Route path="/study" element={<Study />} />
-          <Route path="/tricks" element={<Tricks />} />
-          <Route path="/conversation-course" element={<ConversationCourse />} />
-          <Route path="/exam" element={<Exam />} />
-          <Route path="/favorites" element={<Favorites />} />
-        </Routes>
-      </Router>
-    </FavoritesProvider>
+    <ProgressProvider>
+      <FavoritesProvider>
+        <Router>
+          <StopAudioOnNavigate />
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/ruta" element={<Path />} />
+            <Route path="/hablar" element={<Talk />} />
+            <Route path="/phrases" element={<Phrases />} />
+            <Route path="/study" element={<Study />} />
+            <Route path="/tricks" element={<Tricks />} />
+            <Route path="/conversation-course" element={<ConversationCourse />} />
+            <Route path="/exam" element={<Exam />} />
+            <Route path="/favorites" element={<Favorites />} />
+          </Routes>
+        </Router>
+      </FavoritesProvider>
+    </ProgressProvider>
   );
 }

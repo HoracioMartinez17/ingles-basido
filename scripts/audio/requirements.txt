@@ -1,0 +1,6 @@
+kokoro-onnx>=0.4
+numpy
+# Opcional: ffmpeg sin instalarlo aparte
+imageio-ffmpeg
+# Opcional, para usar la tarjeta gráfica NVIDIA en vez de la CPU:
+# onnxruntime-gpu

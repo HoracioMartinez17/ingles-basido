@@ -1,137 +1,70 @@
-// VIEW: Reproductor de audio compacto tipo Spotify/YouTube
-import { useEffect, useState, useRef } from "react";
+// VIEW: Reproductor de audio compacto: reproducir y velocidad.
+// Usa el MP3 indicado, o el generado para el texto (src/data/audioManifest.json),
+// o la voz del navegador si todavía no hay archivo.
+import { useId, useState } from "react";
+import Icon from "./ui/Icon";
+import { SPEED_OPTIONS, play, setRate, stop } from "../lib/player";
+import { usePlaybackRate, usePlayingToken } from "./SpeakButton";
 
-export default function AudioPlayer({ audioUrl, phraseText }) {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [playbackRate, setPlaybackRate] = useState(0.85);
+export default function AudioPlayer({ audioUrl, phraseText, speaker }) {
+  const token = useId();
+  const isPlaying = usePlayingToken() === token;
+  const playbackRate = usePlaybackRate();
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
-  const audioRef = useRef(null);
 
-  const normalizedAudioUrl =
-    audioUrl && audioUrl.startsWith("./audio/")
-      ? audioUrl.replace("./audio/", "/audio/")
-      : audioUrl;
+  const url =
+    audioUrl && audioUrl.startsWith("./audio/") ? audioUrl.replace("./audio/", "/audio/") : audioUrl;
+  const canPlay = Boolean(url || phraseText);
 
-  const SPEED_OPTIONS = [0.75, 0.85, 1, 1.15, 1.25];
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate]);
-
-  const handlePlayPause = async () => {
-    if (!normalizedAudioUrl) return;
-
-    try {
-      if (isPlaying) {
-        audioRef.current?.pause();
-        setIsPlaying(false);
-      } else {
-        setIsLoading(true);
-        if (
-          audioRef.current?.src !==
-          new URL(normalizedAudioUrl, window.location.origin).href
-        ) {
-          audioRef.current.src = normalizedAudioUrl;
-        }
-        if (audioRef.current) {
-          audioRef.current.playbackRate = playbackRate;
-        }
-        await audioRef.current?.play();
-        setIsPlaying(true);
-        setIsLoading(false);
-      }
-    } catch (error) {
-      console.error("Error reproduciendo audio:", error);
-      setIsLoading(false);
-      setIsPlaying(false);
-    }
-  };
-
-  const handleAudioEnd = () => {
-    setIsPlaying(false);
+  const handlePlayPause = () => {
+    if (!canPlay) return;
+    if (isPlaying) stop();
+    else play(phraseText, { url, speaker, token });
   };
 
   return (
-    <div className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-blue-100 dark:from-slate-800 dark:to-slate-700 p-2 rounded-lg border border-blue-200 dark:border-slate-600 w-fit">
-      {/* Botón Play/Pause */}
+    <div className="flex w-fit items-center gap-1 rounded-full bg-sunken p-1">
       <button
+        type="button"
         onClick={handlePlayPause}
-        disabled={!normalizedAudioUrl || isLoading}
-        className={`flex items-center justify-center w-10 h-10 rounded-full transition-all font-semibold ${
-          !normalizedAudioUrl || isLoading
-            ? "bg-gray-300 text-gray-500 cursor-not-allowed"
-            : isPlaying
-              ? "bg-red-500 text-white hover:bg-red-600"
-              : "bg-blue-500 text-white hover:bg-blue-600"
-        }`}
-        title={normalizedAudioUrl ? (isPlaying ? "Pausar" : "Reproducir") : "Sin audio"}
+        disabled={!canPlay}
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-ground transition-opacity disabled:opacity-40"
+        aria-label={canPlay ? (isPlaying ? "Pausar" : "Escuchar") : "Sin audio"}
       >
-        {isLoading ? (
-          <span className="animate-spin text-lg">⏳</span>
-        ) : isPlaying ? (
-          <span className="text-lg">⏸</span>
-        ) : (
-          <span className="text-lg">▶</span>
-        )}
+        <Icon name={isPlaying ? "pause" : "play"} size={18} filled={!isPlaying} strokeWidth={isPlaying ? 3 : 2} />
       </button>
 
-      {/* Botón de velocidad con menú dropdown */}
       <div className="relative">
         <button
+          type="button"
           onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-          disabled={!normalizedAudioUrl}
-          className={`flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold transition-all ${
-            !normalizedAudioUrl
-              ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-              : "bg-blue-100 dark:bg-slate-600 text-blue-700 dark:text-blue-100 hover:bg-blue-200 dark:hover:bg-slate-500 border border-blue-300 dark:border-slate-500"
-          }`}
-          title="Cambiar velocidad"
+          disabled={!canPlay}
+          className="h-11 rounded-full px-3 text-[14px] font-bold tabular-nums text-ink hover:bg-line disabled:opacity-40"
+          aria-label="Cambiar velocidad"
+          aria-expanded={showSpeedMenu}
         >
-          {playbackRate.toFixed(2)}x
+          {playbackRate}×
         </button>
-
-        {/* Menú de velocidades */}
         {showSpeedMenu && (
-          <div className="absolute top-12 left-0 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-lg shadow-lg p-2 z-10 min-w-16">
+          <div className="absolute left-0 top-12 z-10 grid w-20 gap-1 rounded-2xl border border-line bg-surface p-1 shadow-lift">
             {SPEED_OPTIONS.map((speed) => (
               <button
+                type="button"
                 key={speed}
                 onClick={() => {
-                  setPlaybackRate(speed);
+                  setRate(speed);
                   setShowSpeedMenu(false);
                 }}
-                className={`block w-full text-center px-3 py-2 text-sm font-semibold rounded transition-all ${
-                  playbackRate === speed
-                    ? "bg-blue-500 text-white"
-                    : "bg-gray-50 dark:bg-slate-700 text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-slate-600"
+                className={`h-9 rounded-xl px-3 text-[14px] font-bold tabular-nums ${
+                  playbackRate === speed ? "bg-ink text-ground" : "text-ink hover:bg-sunken"
                 }`}
               >
-                {speed.toFixed(2)}x
+                {speed}×
               </button>
             ))}
           </div>
         )}
       </div>
-
-      {/* Elemento de audio */}
-      <audio
-        ref={audioRef}
-        preload="none"
-        onLoadedMetadata={() => {
-          if (audioRef.current) {
-            audioRef.current.playbackRate = playbackRate;
-          }
-        }}
-        onEnded={handleAudioEnd}
-        onError={() => {
-          console.error("Error cargando el audio:", normalizedAudioUrl);
-          setIsPlaying(false);
-          setIsLoading(false);
-        }}
-      />
     </div>
   );
 }

@@ -1,10 +1,12 @@
-// SCREEN: Pantalla del modo estudio (flashcards tipo Anki)
+// SCREEN: Repasar: flashcards con repetición espaciada por mazos
 import { useEffect, useMemo, useState } from "react";
 import Navigation from "../components/Navigation";
 import StudyCard from "../components/StudyCard";
 import { useSpacedRepetition } from "../hooks/useSpacedRepetition";
 import phrases from "../data/phrases";
 import studyDecks from "../data/studyDecks";
+import Icon from "../components/ui/Icon";
+import PageHeader from "../components/ui/PageHeader";
 
 const DECK_STORAGE_KEY = "english-waiter-selected-deck";
 const ADVANCED_SUBDECK_STORAGE_KEY = "english-waiter-selected-advanced-subdeck";
@@ -82,211 +84,149 @@ export default function Study() {
     [selectedDeckId, selectedAdvancedSubdeckId],
   );
 
-  const studyScope =
-    selectedDeckId === "advanced"
-      ? `advanced:${selectedAdvancedSubdeckId}`
-      : selectedDeckId;
-
-  const study = useSpacedRepetition(deckPhrases, studyScope);
+  const study = useSpacedRepetition(deckPhrases);
 
   if (!study.studyPhrase) {
-    return <div>Cargando...</div>;
+    return (
+      <div>
+        <Navigation />
+        <main className="page">
+          <p className="text-muted">Cargando tarjetas…</p>
+        </main>
+      </div>
+    );
   }
+
+  const GRADES = [
+    { grade: 2, en: "Again", es: "Repetir pronto", cls: "bg-bad-soft text-bad" },
+    { grade: 3, en: "Hard", es: "Me costó", cls: "bg-warn-soft text-warn" },
+    { grade: 4, en: "Good", es: "Bien", cls: "bg-ok-soft text-ok" },
+    { grade: 5, en: "Easy", es: "Muy fácil", cls: "bg-brand-soft text-brand-ink" },
+  ];
 
   return (
     <div>
       <Navigation />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-2">
-          🎓 Modo Estudio
-        </h1>
-        <p className="text-gray-600 dark:text-gray-300 mb-2">
-          Repite las frases según su vencimiento, como en Anki, pero separadas por mazos.
-        </p>
+      <main className="page">
+        <PageHeader
+          title="Repasar"
+          lead="Tarjetas con repetición espaciada: vuelven más a menudo las que te cuestan. Lo que falles en el examen o en la sesión aparece aquí."
+        />
 
-        <div className="mb-6 bg-white dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-xl p-4 shadow-sm">
-          <p className="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">
-            Mazo de estudio
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {studyDecks.map((deck) => (
+        <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {studyDecks.map((deck) => (
+            <button
+              type="button"
+              key={deck.id}
+              onClick={() => setSelectedDeckId(deck.id)}
+              aria-pressed={selectedDeckId === deck.id}
+              title={deck.description}
+              className={`chip shrink-0 ${selectedDeckId === deck.id ? "chip-on" : ""}`}
+            >
+              {deck.name}
+            </button>
+          ))}
+        </div>
+
+        {selectedDeckId === "advanced" && activeDeck?.subdecks?.length ? (
+          <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+            {activeDeck.subdecks.map((subdeck) => (
               <button
-                key={deck.id}
-                onClick={() => setSelectedDeckId(deck.id)}
-                className={`text-left rounded-lg border-2 p-4 transition-all ${
-                  selectedDeckId === deck.id
-                    ? deck.id === "basics"
-                      ? "border-green-500 bg-green-50"
-                      : "border-blue-500 bg-blue-50"
-                    : "border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 hover:border-gray-300 dark:hover:border-slate-600"
+                type="button"
+                key={subdeck.id}
+                onClick={() => setSelectedAdvancedSubdeckId(subdeck.id)}
+                aria-pressed={selectedAdvancedSubdeckId === subdeck.id}
+                className={`h-9 shrink-0 rounded-full px-3 text-[14px] font-semibold ${
+                  selectedAdvancedSubdeckId === subdeck.id
+                    ? "bg-brand-soft text-brand-ink"
+                    : "text-muted hover:bg-sunken"
                 }`}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-gray-800 dark:text-gray-100">
-                      {deck.name}
-                    </p>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">
-                      {deck.description}
-                    </p>
-                  </div>
-                  <span className="text-xs font-bold uppercase text-gray-400">
-                    {deck.id}
-                  </span>
-                </div>
+                {subdeck.name}
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Cada mazo guarda su progreso por separado. Así luego puedes crear uno nuevo
-            sin mezclarlo con el básico.
-          </p>
+        ) : null}
 
-          {selectedDeckId === "advanced" && activeDeck?.subdecks?.length ? (
-            <div className="mt-4 border-t border-gray-200 dark:border-slate-700 pt-4">
-              <p className="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-3">
-                Submazos de avanzado
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {activeDeck.subdecks.map((subdeck) => (
-                  <button
-                    key={subdeck.id}
-                    onClick={() => setSelectedAdvancedSubdeckId(subdeck.id)}
-                    className={`px-3 py-2 rounded-full text-sm font-semibold border transition-all ${
-                      selectedAdvancedSubdeckId === subdeck.id
-                        ? "bg-blue-600 text-white border-blue-600"
-                        : "bg-gray-50 dark:bg-slate-900 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-200 hover:border-blue-300"
-                    }`}
-                  >
-                    {subdeck.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <p className="text-sm text-blue-700 font-semibold">Frases pendientes hoy</p>
-            <p className="text-2xl font-bold text-blue-900">{study.dueCount}</p>
+        <dl className="mb-6 grid grid-cols-3 gap-3">
+          <div className="rounded-2xl bg-brand-soft p-4">
+            <dt className="text-[13px] font-semibold text-brand-ink">Para hoy</dt>
+            <dd className="text-[26px] font-extrabold leading-tight tabular-nums">{study.dueCount}</dd>
           </div>
-          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-            <p className="text-sm text-green-700 font-semibold">Total de frases</p>
-            <p className="text-2xl font-bold text-green-900">{study.totalPhrases}</p>
+          <div className="rounded-2xl bg-sunken p-4">
+            <dt className="text-[13px] font-semibold text-muted">En el mazo</dt>
+            <dd className="text-[26px] font-extrabold leading-tight tabular-nums">{study.totalPhrases}</dd>
           </div>
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
-            <p className="text-sm text-orange-700 font-semibold">Método</p>
-            <p className="text-2xl font-bold text-orange-900">SM-2</p>
+          <div className="rounded-2xl bg-sunken p-4">
+            <dt className="text-[13px] font-semibold text-muted">Intervalo</dt>
+            <dd className="text-[26px] font-extrabold leading-tight tabular-nums">
+              {study.studyCard?.interval ?? 0}
+              <span className="text-[15px] font-semibold text-muted"> d</span>
+            </dd>
+          </div>
+        </dl>
+
+        <StudyCard
+          phrase={study.studyPhrase}
+          showMeaning={study.showMeaning}
+          reviewInfo={study.studyCard}
+          onToggleMeaning={() => study.setShowMeaning(!study.showMeaning)}
+        />
+
+        <div className="mt-6">
+          <p className="mb-3 font-bold">¿Qué tal la recordaste?</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {GRADES.map((g) => (
+              <button
+                type="button"
+                key={g.grade}
+                onClick={() => study.gradePhrase(g.grade)}
+                className={`rounded-2xl px-4 py-3 text-left transition-opacity hover:opacity-80 ${g.cls}`}
+              >
+                <span className="block text-[17px] font-extrabold">{g.en}</span>
+                <span className="block text-[13px] font-semibold opacity-80">{g.es}</span>
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="mb-8">
-          <StudyCard
-            phrase={study.studyPhrase}
-            showMeaning={study.showMeaning}
-            reviewInfo={study.studyCard}
-            onToggleMeaning={() => study.setShowMeaning(!study.showMeaning)}
-          />
-        </div>
-
-        {/* Barra de progreso */}
-        <div className="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-2 mb-3">
-          <div
-            className="bg-blue-500 h-2 rounded-full transition-all"
-            style={{
-              width: `${(study.currentIndex / Math.max(study.totalPhrases - 1, 1)) * 100}%`,
-            }}
-          ></div>
-        </div>
-
-        <div className="text-sm text-gray-500 dark:text-gray-300 mb-8 flex flex-wrap gap-3">
-          <span>
-            Siguiente repaso:{" "}
-            <strong>
-              {study.studyCard?.dueAt
-                ? new Date(study.studyCard.dueAt).toLocaleString()
-                : "ahora"}
-            </strong>
-          </span>
-          <span>
-            Repeticiones: <strong>{study.studyCard?.repetitions ?? 0}</strong>
-          </span>
-          <span>
-            Intervalo: <strong>{study.studyCard?.interval ?? 0} días</strong>
-          </span>
-        </div>
-
-        {/* Botones de control */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
+        <div className="mt-6 flex items-center justify-between gap-2">
           <button
+            type="button"
             onClick={study.previousPhrase}
             disabled={study.currentIndex === 0}
-            className="bg-gray-500 hover:bg-gray-600 disabled:bg-gray-300 text-white font-bold py-2 px-4 rounded-lg transition-all"
+            className="btn-quiet px-4"
+            aria-label="Tarjeta anterior"
           >
-            ← Anterior
+            <Icon name="arrowLeft" size={20} />
           </button>
-
-          <button
-            onClick={study.restart}
-            className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition-all"
-          >
-            🔄 Volver a hoy
-          </button>
-
-          <button
-            onClick={study.nextPhrase}
-            className="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-all"
-          >
-            Siguiente →
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-ink transition-all"
+              style={{ width: `${(study.currentIndex / Math.max(study.totalPhrases - 1, 1)) * 100}%` }}
+            />
+          </div>
+          <button type="button" onClick={study.nextPhrase} className="btn-quiet px-4" aria-label="Tarjeta siguiente">
+            <Icon name="arrowRight" size={20} />
           </button>
         </div>
 
-        {/* Botones de repaso estilo Anki */}
-        <div className="bg-white dark:bg-slate-800 border-2 border-gray-200 dark:border-slate-700 rounded-xl p-4 mb-6 shadow-sm">
-          <p className="text-gray-700 dark:text-gray-200 font-semibold mb-3">
-            ¿Qué tan bien la recordaste?
-          </p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <button
-              onClick={() => study.gradePhrase(2)}
-              className="bg-red-100 hover:bg-red-200 text-red-700 font-bold py-3 px-4 rounded-lg transition-all"
-            >
-              Again
-              <span className="block text-xs font-normal">Repetir pronto</span>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-[14px] text-muted">
+          <span>
+            Próximo repaso:{" "}
+            {study.studyCard?.dueAt ? new Date(study.studyCard.dueAt).toLocaleDateString("es-ES") : "ahora"} ·{" "}
+            {study.studyCard?.repetitions ?? 0} repeticiones
+          </span>
+          <span className="flex gap-4">
+            <button type="button" onClick={study.restart} className="link">
+              Volver a hoy
             </button>
-            <button
-              onClick={() => study.gradePhrase(3)}
-              className="bg-orange-100 hover:bg-orange-200 text-orange-700 font-bold py-3 px-4 rounded-lg transition-all"
-            >
-              Hard
-              <span className="block text-xs font-normal">Difícil</span>
+            <button type="button" onClick={study.resetProgress} className="font-semibold hover:text-bad">
+              Borrar progreso del mazo
             </button>
-            <button
-              onClick={() => study.gradePhrase(4)}
-              className="bg-green-100 hover:bg-green-200 text-green-700 font-bold py-3 px-4 rounded-lg transition-all"
-            >
-              Good
-              <span className="block text-xs font-normal">Bien</span>
-            </button>
-            <button
-              onClick={() => study.gradePhrase(5)}
-              className="bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold py-3 px-4 rounded-lg transition-all"
-            >
-              Easy
-              <span className="block text-xs font-normal">Muy fácil</span>
-            </button>
-          </div>
-          <div className="mt-3 flex justify-end">
-            <button
-              onClick={study.resetProgress}
-              className="text-sm text-gray-500 dark:text-gray-300 hover:text-red-600 underline"
-            >
-              Borrar progreso SRS
-            </button>
-          </div>
+          </span>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

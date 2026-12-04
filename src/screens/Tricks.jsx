@@ -3,16 +3,18 @@ import { useState, useMemo } from "react";
 import Navigation from "../components/Navigation";
 import TrickCard from "../components/TrickCard";
 import tricks from "../data/tricks";
+import Icon from "../components/ui/Icon";
+import PageHeader from "../components/ui/PageHeader";
 
 export default function Tricks() {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
 
   const categories = [
-    { id: "all", label: "Todos los trucos", emoji: "✨" },
-    { id: "grammar", label: "Tiempos verbales", emoji: "⏱️" },
-    { id: "service", label: "Servicio al cliente", emoji: "🎤" },
-    { id: "hotel", label: "Hotel", emoji: "🏨" },
+    { id: "all", label: "Todos" },
+    { id: "grammar", label: "Tiempos verbales" },
+    { id: "service", label: "Servicio al cliente" },
+    { id: "hotel", label: "Hotel" },
   ];
 
   const filteredTricks = useMemo(
@@ -32,86 +34,61 @@ export default function Tricks() {
   return (
     <div>
       <Navigation />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Encabezado */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 dark:text-gray-100 mb-2">
-            ✨ Trucos de Aprendizaje Rápido
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300">
-            Patrones y trucos gramaticales para aprender inglés de camarero de forma
-            fluida y natural.
-          </p>
-        </div>
+      <main className="page">
+        <PageHeader
+          title="Trucos"
+          lead="Patrones que los nativos usan sin pensar. Aprende uno, úsalo en tu próxima frase y pasa al siguiente."
+        />
 
-        {/* Buscador */}
-        <div className="mb-6">
+        <div className="relative mb-4">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <label htmlFor="trick-search" className="sr-only">Buscar trucos</label>
           <input
-            type="text"
-            placeholder="Buscar trucos..."
+            id="trick-search"
+            type="search"
+            placeholder="Buscar trucos"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 rounded-lg border-2 border-gray-300 dark:border-gray-600 dark:bg-slate-800 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-blue-400"
+            className="input pl-12"
           />
         </div>
 
-        {/* Filtros por categoría */}
-        <div className="mb-8 flex flex-wrap gap-2">
+        <div className="mb-6 flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
+              type="button"
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-4 py-2 rounded-full font-medium transition-all ${
-                selectedCategory === cat.id
-                  ? "bg-purple-600 text-white shadow-lg scale-105"
-                  : "bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-slate-600"
-              }`}
+              aria-pressed={selectedCategory === cat.id}
+              className={`chip ${selectedCategory === cat.id ? "chip-on" : ""}`}
             >
-              <span className="mr-2">{cat.emoji}</span>
               {cat.label}
             </button>
           ))}
         </div>
 
-        {/* Lista de trucos */}
         {filteredTricks.length > 0 ? (
-          <div>
-            <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              Mostrando {filteredTricks.length} truco
-              {filteredTricks.length !== 1 ? "s" : ""}
-            </p>
-            <div className="space-y-4">
-              {filteredTricks.map((trick) => (
-                <TrickCard key={trick.id} trick={trick} />
-              ))}
-            </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {filteredTricks.map((trick) => (
+              <TrickCard key={trick.id} trick={trick} />
+            ))}
           </div>
         ) : (
-          <div className="text-center py-12">
-            <p className="text-gray-600 dark:text-gray-400 text-lg">
-              No se encontraron trucos con esa búsqueda.
-            </p>
+          <div className="card p-10 text-center">
+            <p className="font-bold">No hay trucos con esa búsqueda.</p>
             <button
+              type="button"
               onClick={() => {
                 setSearchTerm("");
                 setSelectedCategory("all");
               }}
-              className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              className="btn-quiet mt-4"
             >
               Limpiar filtros
             </button>
           </div>
         )}
-
-        {/* Info en footer */}
-        <div className="mt-12 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
-          <p className="text-sm text-blue-900 dark:text-blue-200">
-            💡 <strong>Consejo:</strong> Los trucos aquí son patrones que los hablantes
-            nativos usan naturalmente. Práctica varios en contexto para que se queden en
-            tu memoria. No necesitas memorizarlos todos a la vez.
-          </p>
-        </div>
-      </div>
+      </main>
     </div>
   );
 }

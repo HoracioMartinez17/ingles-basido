@@ -2,6 +2,9 @@
 import { useFavorites } from "../context/FavoritesContext";
 import Navigation from "../components/Navigation";
 import PhraseCard from "../components/PhraseCard";
+import { Link } from "react-router-dom";
+import Icon from "../components/ui/Icon";
+import PageHeader from "../components/ui/PageHeader";
 
 export default function Favorites() {
   const { favorites } = useFavorites();
@@ -9,35 +12,36 @@ export default function Favorites() {
   return (
     <div>
       <Navigation />
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-6">
-          ⭐ Mis Favoritos
-        </h1>
-
-        <p className="text-gray-600 dark:text-gray-300 mb-4">
-          Tienes <span className="font-bold text-yellow-600">{favorites.length}</span>{" "}
-          frase
-          {favorites.length !== 1 ? "s" : ""} guardada
-          {favorites.length !== 1 ? "s" : ""}
-        </p>
-
+      <main className="page">
+        <PageHeader
+          title="Favoritos"
+          lead={
+            favorites.length
+              ? `${favorites.length} ${favorites.length === 1 ? "frase guardada" : "frases guardadas"} para tener a mano.`
+              : "Las frases que marques con la estrella aparecerán aquí."
+          }
+        />
         {favorites.length > 0 ? (
-          <div>
+          <div className="grid gap-3 md:grid-cols-2">
             {favorites.map((phrase) => (
               <PhraseCard key={phrase.id} phrase={phrase} />
             ))}
           </div>
         ) : (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border-2 border-yellow-300 dark:border-yellow-800 rounded-lg p-8 text-center">
-            <p className="text-yellow-800 dark:text-yellow-300 font-semibold text-lg mb-3">
-              📭 Aún no tienes favoritos
+          <div className="card flex flex-col items-center p-10 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-a2-soft text-a2">
+              <Icon name="star" size={30} filled />
+            </span>
+            <p className="mt-4 text-[18px] font-bold">Aún no tienes favoritos</p>
+            <p className="mt-1 max-w-sm text-muted">
+              Toca la estrella de cualquier frase para guardarla aquí.
             </p>
-            <p className="text-yellow-700 dark:text-yellow-200">
-              Haz clic en el ★ en cualquier frase para añadirla a favoritos.
-            </p>
+            <Link to="/phrases" className="btn-ink mt-6">
+              Ver todas las frases
+            </Link>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

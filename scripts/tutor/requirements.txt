@@ -1,0 +1,8 @@
+# Servidor local del tutor de conversación (scripts/tutor/server.py)
+# Voz del tutor (la misma que genera los audios de la app)
+kokoro-onnx>=0.4
+numpy
+# Entender lo que dices por el micrófono (Whisper local)
+faster-whisper>=1.0
+# Tarjeta NVIDIA: Whisper usa CUDA solo si encuentra cuDNN/cuBLAS.
+# Si da error de CUDA, instala también:  pip install nvidia-cublas-cu12 nvidia-cudnn-cu12

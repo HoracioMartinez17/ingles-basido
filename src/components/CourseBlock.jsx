@@ -1,17 +1,16 @@
-// VIEW: Bloque reutilizable del mini curso de conversación
+// VIEW: Una pieza del mini curso de conversación.
+import SpeakButton from "./SpeakButton";
+
 export default function CourseBlock({ block }) {
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
-      <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-300 mb-2">
-        {block.label}
-      </p>
-      <p className="text-sm font-semibold text-gray-800 dark:text-gray-100 mb-1">
-        {block.english}
-      </p>
-      <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">{block.spanish}</p>
-      <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
-        {block.pronunciation}
-      </p>
+    <div className="h-full rounded-2xl bg-surface p-4">
+      <p className="text-[13px] font-bold text-brand">{block.label}</p>
+      <div className="mt-1 flex items-start justify-between gap-2">
+        <p className="font-bold leading-snug">{block.english}</p>
+        <SpeakButton text={block.english} />
+      </div>
+      <p className="mt-1 text-[15px] text-ink/75">{block.spanish}</p>
+      {block.pronunciation && <p className="mt-1 text-[13px] text-muted">{block.pronunciation}</p>}
     </div>
   );
 }
