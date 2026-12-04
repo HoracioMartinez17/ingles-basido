@@ -30,6 +30,12 @@ Write-Host ""
 
 # ---------- 0. Actualizar el proyecto (si hay Git) ----------
 if (Get-Command git -ErrorAction SilentlyContinue) {
+    # La versión buena es la rama principal (main): si no hay cambios locales, se usa esa
+    if (-not (git status --porcelain 2>$null)) {
+        git fetch --quiet origin main 2>$null
+        git checkout --quiet main 2>$null
+        if ($LASTEXITCODE -ne 0) { git checkout --quiet -b main --track origin/main 2>$null }
+    }
     git pull --ff-only --quiet 2>$null
     if ($LASTEXITCODE -eq 0) { Write-Host "  [ok] Proyecto al día" -ForegroundColor Green }
 }
