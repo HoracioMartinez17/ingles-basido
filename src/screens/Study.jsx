@@ -82,12 +82,7 @@ export default function Study() {
     [selectedDeckId, selectedAdvancedSubdeckId],
   );
 
-  const studyScope =
-    selectedDeckId === "advanced"
-      ? `advanced:${selectedAdvancedSubdeckId}`
-      : selectedDeckId;
-
-  const study = useSpacedRepetition(deckPhrases, studyScope);
+  const study = useSpacedRepetition(deckPhrases);
 
   if (!study.studyPhrase) {
     return <div>Cargando...</div>;
@@ -138,8 +133,8 @@ export default function Study() {
             ))}
           </div>
           <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            Cada mazo guarda su progreso por separado. Así luego puedes crear uno nuevo
-            sin mezclarlo con el básico.
+            El progreso es único para toda la app: lo que falles en el examen aparece
+            aquí como pendiente de repaso.
           </p>
 
           {selectedDeckId === "advanced" && activeDeck?.subdecks?.length ? (
@@ -282,7 +277,7 @@ export default function Study() {
               onClick={study.resetProgress}
               className="text-sm text-gray-500 dark:text-gray-300 hover:text-red-600 underline"
             >
-              Borrar progreso SRS
+              Borrar progreso de este mazo
             </button>
           </div>
         </div>

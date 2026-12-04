@@ -44,6 +44,13 @@ export default function Exam() {
               Acertaste <span className="font-bold">{results.correct}</span> de{" "}
               <span className="font-bold">{results.total}</span> preguntas
             </p>
+            {results.total - results.correct > 0 && (
+              <p className="text-sm sm:text-base mt-3 bg-white/20 rounded-lg px-3 py-2 inline-block">
+                {results.total - results.correct === 1
+                  ? "La frase que fallaste ya está en tu repaso del Modo Estudio."
+                  : `Las ${results.total - results.correct} frases que fallaste ya están en tu repaso del Modo Estudio.`}
+              </p>
+            )}
           </div>
 
           {/* Desglose de respuestas */}

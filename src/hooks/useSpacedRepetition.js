@@ -1,139 +1,35 @@
-// CONTROLLER: Repetición espaciada tipo Anki con persistencia en localStorage
+// CONTROLLER: Sesión de repaso tipo Anki sobre un mazo.
+// El progreso (SRS, errores, dominio) vive en ProgressContext y es global:
+// una frase fallada en el examen aparece aquí como pendiente.
 import { useEffect, useMemo, useState } from "react";
+import { useProgress } from "../context/ProgressContext";
 
-const ONE_DAY = 24 * 60 * 60 * 1000;
-const INITIAL_DUE_DELAY = 10 * 60 * 1000;
-
-function getNow() {
-  return Date.now();
-}
-
-function safeParse(value) {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return {};
-  }
-}
-
-function getStorageKey(deckId) {
-  return `english-waiter-srs-v1:${deckId}`;
-}
-
-function loadProgress(deckId) {
-  if (typeof window === "undefined") return {};
-
-  const raw = window.localStorage.getItem(getStorageKey(deckId));
-  if (!raw) return {};
-
-  return safeParse(raw);
-}
-
-function saveProgress(deckId, progress) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(getStorageKey(deckId), JSON.stringify(progress));
-}
-
-function createDefaultCard() {
-  return {
-    repetitions: 0,
-    interval: 0,
-    easeFactor: 2.5,
-    dueAt: getNow(),
-    lastReviewedAt: null,
-    lastGrade: null,
-  };
-}
-
-function updateCard(card, grade) {
-  const next = { ...card };
-  const now = getNow();
-
-  next.lastReviewedAt = now;
-  next.lastGrade = grade;
-
-  if (grade < 3) {
-    next.repetitions = 0;
-    next.interval = 0;
-    next.dueAt = now + INITIAL_DUE_DELAY;
-    next.easeFactor = Math.max(1.3, next.easeFactor - 0.2);
-    return next;
-  }
-
-  next.easeFactor = Math.max(
-    1.3,
-    next.easeFactor + (0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02)),
-  );
-
-  if (next.repetitions === 0) {
-    next.interval = 1;
-  } else if (next.repetitions === 1) {
-    next.interval = 6;
-  } else {
-    next.interval = Math.max(1, Math.round(next.interval * next.easeFactor));
-  }
-
-  next.repetitions += 1;
-  next.dueAt = now + next.interval * ONE_DAY;
-
-  return next;
-}
-
-export function useSpacedRepetition(phrases, studyScope = "basics") {
-  const [progress, setProgress] = useState({});
-  const [hydrated, setHydrated] = useState(false);
+export function useSpacedRepetition(phrases) {
+  const { getCard, reviewItem, resetProgress: resetItems } = useProgress();
   const [showMeaning, setShowMeaning] = useState(false);
-
-  useEffect(() => {
-    setProgress(loadProgress(studyScope));
-    setHydrated(true);
-  }, [studyScope]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    saveProgress(studyScope, progress);
-  }, [studyScope, progress, hydrated]);
-
-  const cards = useMemo(() => {
-    if (!phrases?.length) return [];
-
-    return phrases.map((phrase) => ({
-      phrase,
-      card: progress[phrase.id] || createDefaultCard(),
-    }));
-  }, [phrases, progress]);
+  const [currentId, setCurrentId] = useState(null);
 
   const orderedCards = useMemo(() => {
-    return [...cards].sort((a, b) => {
-      const aDue = a.card.dueAt ?? 0;
-      const bDue = b.card.dueAt ?? 0;
-
-      if (aDue !== bDue) return aDue - bDue;
-      return a.phrase.id - b.phrase.id;
-    });
-  }, [cards]);
+    if (!phrases?.length) return [];
+    return phrases
+      .map((phrase) => ({ phrase, card: getCard(phrase.id) }))
+      .sort((a, b) => a.card.dueAt - b.card.dueAt || a.phrase.id - b.phrase.id);
+  }, [phrases, getCard]);
 
   const dueCards = useMemo(() => {
-    const now = getNow();
+    const now = Date.now();
     return orderedCards.filter((item) => item.card.dueAt <= now);
   }, [orderedCards]);
 
-  const [currentId, setCurrentId] = useState(null);
-
   useEffect(() => {
     if (!orderedCards.length) return;
-
     const currentExists = orderedCards.some((item) => item.phrase.id === currentId);
     if (!currentExists) {
-      setCurrentId((dueCards[0] || orderedCards[0])?.phrase.id ?? null);
+      setCurrentId((dueCards[0] || orderedCards[0]).phrase.id);
     }
   }, [orderedCards, dueCards, currentId]);
 
-  const currentItem = useMemo(() => {
-    if (!orderedCards.length || currentId == null) return null;
-    return orderedCards.find((item) => item.phrase.id === currentId) || null;
-  }, [orderedCards, currentId]);
-
+  const currentItem = orderedCards.find((item) => item.phrase.id === currentId) || null;
   const currentIndex = Math.max(
     0,
     orderedCards.findIndex((item) => item.phrase.id === currentId),
@@ -141,32 +37,13 @@ export function useSpacedRepetition(phrases, studyScope = "basics") {
 
   const gradePhrase = (grade) => {
     if (!currentItem) return;
-
-    const nextProgress = updateCard(currentItem.card, grade);
-    const nextState = {
-      ...progress,
-      [currentItem.phrase.id]: nextProgress,
-    };
-
-    setProgress(nextState);
+    const gradedId = currentItem.phrase.id;
+    reviewItem(gradedId, grade, { source: "study" });
     setShowMeaning(false);
 
-    const nextDueCards = orderedCards
-      .map((item) => ({
-        ...item,
-        card:
-          item.phrase.id === currentItem.phrase.id
-            ? nextProgress
-            : nextState[item.phrase.id] || item.card,
-      }))
-      .filter(
-        (item) => item.card.dueAt <= getNow() && item.phrase.id !== currentItem.phrase.id,
-      )
-      .sort((a, b) => a.card.dueAt - b.card.dueAt || a.phrase.id - b.phrase.id);
-
     const nextCard =
-      nextDueCards[0] ||
-      orderedCards.find((item) => item.phrase.id !== currentItem.phrase.id) ||
+      dueCards.find((item) => item.phrase.id !== gradedId) ||
+      orderedCards.find((item) => item.phrase.id !== gradedId) ||
       currentItem;
     setCurrentId(nextCard.phrase.id);
   };
@@ -174,8 +51,7 @@ export function useSpacedRepetition(phrases, studyScope = "basics") {
   const nextPhrase = () => {
     if (!orderedCards.length) return;
     setShowMeaning(false);
-    const nextIndex = (currentIndex + 1) % orderedCards.length;
-    setCurrentId(orderedCards[nextIndex].phrase.id);
+    setCurrentId(orderedCards[(currentIndex + 1) % orderedCards.length].phrase.id);
   };
 
   const previousPhrase = () => {
@@ -191,20 +67,16 @@ export function useSpacedRepetition(phrases, studyScope = "basics") {
     setShowMeaning(false);
   };
 
+  // Borra solo el progreso de las frases de este mazo.
   const resetProgress = () => {
-    if (typeof window === "undefined") return;
-    window.localStorage.removeItem(getStorageKey(studyScope));
-    setProgress({});
+    resetItems(phrases.map((phrase) => phrase.id));
     setCurrentId(phrases[0]?.id ?? null);
     setShowMeaning(false);
   };
 
-  const dueCount = dueCards.length;
-  const totalCount = orderedCards.length;
-
   return {
     currentIndex,
-    totalPhrases: totalCount,
+    totalPhrases: orderedCards.length,
     studyPhrase: currentItem?.phrase || null,
     studyCard: currentItem?.card || null,
     showMeaning,
@@ -213,7 +85,7 @@ export function useSpacedRepetition(phrases, studyScope = "basics") {
     previousPhrase,
     restart,
     resetProgress,
-    dueCount,
+    dueCount: dueCards.length,
     gradePhrase,
     currentState: currentItem,
   };
