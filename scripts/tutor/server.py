@@ -354,12 +354,15 @@ def make_handler(cfg, whisper: Whisper, kokoro: Kokoro):
             except Exception as exc:
                 log(f"Error de Kokoro: {exc}")
                 return self.send_json(500, {"error": f"Kokoro falló: {exc}"})
-            self.send_response(200)
-            self.cors()
-            self.send_header("Content-Type", "audio/wav")
-            self.send_header("Content-Length", str(len(wav)))
-            self.end_headers()
-            self.wfile.write(wav)
+            try:
+                self.send_response(200)
+                self.cors()
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(wav)))
+                self.end_headers()
+                self.wfile.write(wav)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # la app canceló la voz (grabar, salir…)
 
     return Handler
 

@@ -1,13 +1,14 @@
 // SCREEN: Hablar. Conversación libre con un tutor IA que corre en tu ordenador (Ollama),
 // con voz (Whisper o el navegador para escucharte, Kokoro para responderte) y corrección
 // amable al final. Las correcciones pasan a tus repasos.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Navigation from "../components/Navigation";
 import PageHeader from "../components/ui/PageHeader";
 import Icon from "../components/ui/Icon";
 import LevelPill from "../components/ui/LevelPill";
-import SpeakButton from "../components/SpeakButton";
+import { usePlayingToken } from "../components/SpeakButton";
+import { LEARNER_VOICE } from "../lib/audio";
 import talkTopics, { TALK_AREAS } from "../data/talkTopics";
 import { useProgress } from "../context/ProgressContext";
 import {
@@ -28,16 +29,44 @@ import {
 import {
   CORRECTION_TYPES,
   FEEDBACK_SCHEMA,
+  GLOSS_SCHEMA,
   HINT_SCHEMA,
   START_TOKEN,
   cleanFeedback,
+  cleanGloss,
   conversationSystemPrompt,
   feedbackMessages,
+  glossMessages,
   hintMessages,
 } from "../lib/tutorPrompts";
 import { saveTalkSession, talkStats } from "../lib/talkStore";
 
 const LEVELS = ["A1", "A2", "B1"];
+
+// Voz de Kokoro (servidor local) para cualquier frase de esta pantalla: ejemplos,
+// correcciones… Sin servidor, la del navegador.
+const TutorVoiceContext = createContext({ base: null, tts: false });
+
+function TutorSpeakButton({ text, voice = LEARNER_VOICE }) {
+  const { base, tts } = useContext(TutorVoiceContext);
+  const token = useId();
+  const playing = usePlayingToken() === token;
+  if (!text) return null;
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        if (playing) stopAudio();
+        else speakReply(text, { base, tts, voice, token });
+      }}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink/10 text-current transition-colors hover:bg-ink/20"
+      aria-label={playing ? "Parar" : `Escuchar: ${text}`}
+    >
+      <Icon name={playing ? "pause" : "play"} size={15} filled={!playing} strokeWidth={playing ? 3 : 2} />
+    </button>
+  );
+}
 
 // ───────────────────────── Conexión ─────────────────────────
 
@@ -172,6 +201,15 @@ function SettingsPanel({ settings, onChange, status, onRetry, onClose }) {
           onChange={(e) => set({ voiceOutput: e.target.checked })}
         />
         <span>Leer en voz alta las respuestas del tutor</span>
+      </label>
+      <label className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-brand"
+          checked={settings.explain !== false}
+          onChange={(e) => set({ explain: e.target.checked })}
+        />
+        <span>Explicar cada respuesta (traducción, truco y cómo contestar)</span>
       </label>
       <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
         <label className="grid gap-1">
@@ -362,25 +400,125 @@ function useVoiceInput({ status, settings, onText, onInterim, onError }) {
 
 // ───────────────────────── Conversación ─────────────────────────
 
-function Bubble({ message, partner }) {
-  const isUser = message.role === "user";
+// Respuesta del tutor como mini-lección: la frase en inglés y, debajo, qué significa,
+// la expresión clave con un truco para usarla tú y una pista para contestar.
+function PartnerTurn({ message, partner, gloss, latest, streaming, onReplay, onExplain, onUseStarter }) {
+  // La explicación de la última respuesta se ve abierta; las anteriores se pliegan solas
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (!latest) setOpen(false);
+  }, [latest]);
   return (
-    <li className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
-      <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
-          isUser ? "bg-brand text-white" : "bg-ink text-ground"
-        }`}
-        aria-hidden="true"
-      >
-        {isUser ? "Tú" : partner.name.slice(0, 1)}
-      </span>
-      <div
-        className={`max-w-[80%] rounded-2xl px-4 py-3 text-[17px] leading-snug ${
-          isUser ? "bg-brand-soft text-ink" : "bg-sunken text-ink"
-        }`}
-      >
-        {message.content || <span className="text-muted">…</span>}
-        {message.spoken && <span className="ml-2 align-middle text-[12px] text-muted">(voz)</span>}
+    <li className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="flex items-start gap-3 p-4">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-extrabold text-ground"
+          aria-hidden="true"
+        >
+          {partner.name.slice(0, 1)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-bold uppercase tracking-wide text-muted">{partner.name}</p>
+          <p className="mt-0.5 text-[19px] font-semibold leading-snug text-ink">
+            {message.content || <span className="text-muted">…</span>}
+          </p>
+        </div>
+        {message.content && (
+          <button
+            type="button"
+            onClick={onReplay}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sunken hover:bg-line"
+            aria-label="Escuchar otra vez"
+          >
+            <Icon name="play" size={16} filled />
+          </button>
+        )}
+      </div>
+
+      {gloss?.loading && (
+        <p className="border-t border-line bg-sunken/60 px-4 py-3 text-[14px] text-muted">Preparando la explicación…</p>
+      )}
+      {gloss?.error && (
+        <p className="border-t border-line bg-sunken/60 px-4 py-3 text-[14px] text-muted">
+          No pude preparar la explicación.{" "}
+          <button type="button" className="link" onClick={onExplain}>
+            Reintentar
+          </button>
+        </p>
+      )}
+      {!gloss && message.content && !streaming && (
+        <div className="border-t border-line px-4 py-2">
+          <button type="button" className="link text-[14px]" onClick={onExplain}>
+            Explícamelo
+          </button>
+        </div>
+      )}
+      {gloss?.data && (
+        <div className="border-t border-line bg-sunken/60 px-4 py-3">
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 text-left text-[14px] font-bold text-muted"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+          >
+            <Icon name="translate" size={18} />
+            <span className="flex-1">{open ? "Lo que te dice" : "Ver explicación"}</span>
+            <Icon name={open ? "close" : "arrowRight"} size={16} />
+          </button>
+          {open && (
+            <div className="mt-2 grid gap-3">
+              {gloss.data.translation && <p className="text-[16px] italic text-ink/90">«{gloss.data.translation}»</p>}
+              {gloss.data.keys.map((k) => (
+                <div key={k.en} className="rounded-xl bg-surface p-3">
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="flex items-center gap-1.5 font-extrabold text-brand-ink">
+                      <Icon name="bulb" size={16} /> {k.en}
+                    </span>
+                    <span className="text-[15px] text-muted">= {k.es}</span>
+                  </p>
+                  {k.tip && <p className="mt-1 text-[15px]">{k.tip}</p>}
+                  {k.example && (
+                    <p className="mt-1 flex items-start gap-2 text-[15px] text-ink/80">
+                      <span className="flex-1">
+                        <span className="font-semibold">Úsalo tú:</span> {k.example}
+                      </span>
+                      <TutorSpeakButton text={k.example} />
+                    </p>
+                  )}
+                </div>
+              ))}
+              {(gloss.data.answer || gloss.data.starter) && (
+                <div className="flex flex-wrap items-center gap-2 text-[15px]">
+                  <span className="font-semibold">Para responder:</span>
+                  {gloss.data.answer && <span>{gloss.data.answer}</span>}
+                  {gloss.data.starter && (
+                    <button
+                      type="button"
+                      className="rounded-full bg-brand-soft px-3 py-1 text-[14px] font-bold text-brand-ink hover:opacity-80"
+                      onClick={() => onUseStarter(gloss.data.starter)}
+                      title="Empezar la respuesta con esto"
+                    >
+                      {gloss.data.starter}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function LearnerTurn({ message }) {
+  return (
+    <li className="flex justify-end">
+      <div className="max-w-[85%] rounded-2xl bg-brand-soft px-4 py-3">
+        <p className="text-[13px] font-bold uppercase tracking-wide text-brand-ink">
+          Tú {message.spoken && <span className="font-semibold normal-case tracking-normal text-muted">· por voz</span>}
+        </p>
+        <p className="mt-0.5 text-[17px] leading-snug text-ink">{message.content}</p>
       </div>
     </li>
   );
@@ -392,7 +530,9 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [hint, setHint] = useState(null); // { loading } | { translation, suggestions }
+  const [glosses, setGlosses] = useState({}); // índice del mensaje → { loading } | { data } | { error }
   const abortRef = useRef(null);
+  const glossAbortRef = useRef(new Set());
   const startedAt = useRef(Date.now());
   const listRef = useRef(null);
   const historyRef = useRef(history);
@@ -411,6 +551,33 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
       });
     },
     [settings.voiceOutput, status.mode, status.base, status.tts, topic.partner.voice],
+  );
+
+  // Explica una respuesta del tutor sin bloquear la conversación
+  const explain = useCallback(
+    async (index, list) => {
+      const target = list[index];
+      if (!target?.content) return;
+      const controller = new AbortController();
+      glossAbortRef.current.add(controller);
+      setGlosses((g) => ({ ...g, [index]: { loading: true } }));
+      try {
+        const raw = await chatJson({
+          base: status.base,
+          model: settings.model,
+          messages: glossMessages(topic, level, list, index),
+          schema: GLOSS_SCHEMA,
+          signal: controller.signal,
+          temperature: 0.3,
+        });
+        setGlosses((g) => ({ ...g, [index]: { data: cleanGloss(raw) } }));
+      } catch (err) {
+        if (err.name !== "AbortError") setGlosses((g) => ({ ...g, [index]: { error: true } }));
+      } finally {
+        glossAbortRef.current.delete(controller);
+      }
+    },
+    [status.base, settings.model, topic, level],
   );
 
   const ask = useCallback(
@@ -434,8 +601,12 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
           onToken: (text) =>
             setHistory([...nextHistory, { role: "assistant", content: text }]),
         });
-        setHistory([...nextHistory, { role: "assistant", content: reply }]);
-        if (!controller.signal.aborted) speak(reply);
+        const finalHistory = [...nextHistory, { role: "assistant", content: reply }];
+        setHistory(finalHistory);
+        if (!controller.signal.aborted) {
+          speak(reply);
+          if (settings.explain !== false) explain(nextHistory.length, finalHistory);
+        }
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(`No pude hablar con la IA: ${err.message}`);
@@ -449,14 +620,16 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
         }
       }
     },
-    [status.base, settings.model, system, speak],
+    [status.base, settings.model, settings.explain, system, speak, explain],
   );
 
   // El tutor abre la conversación. Al salir se corta la respuesta y su voz.
   useEffect(() => {
     ask([]);
+    const pendingGlosses = glossAbortRef.current;
     return () => {
       abortRef.current?.abort();
+      pendingGlosses.forEach((c) => c.abort());
       stopAudio();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -546,10 +719,24 @@ function Conversation({ topic, level, settings, status, onFinish, onExit }) {
         ))}
       </div>
 
-      <ul ref={listRef} className="grid max-h-[55vh] min-h-[16rem] content-start gap-4 overflow-y-auto p-4 sm:p-6" aria-live="polite">
-        {history.map((message, index) => (
-          <Bubble key={index} message={message} partner={topic.partner} />
-        ))}
+      <ul ref={listRef} className="grid max-h-[65vh] min-h-[16rem] content-start gap-4 overflow-y-auto p-4 sm:p-6" aria-live="polite">
+        {history.map((message, index) =>
+          message.role === "user" ? (
+            <LearnerTurn key={index} message={message} />
+          ) : (
+            <PartnerTurn
+              key={index}
+              message={message}
+              partner={topic.partner}
+              gloss={glosses[index]}
+              latest={index >= history.length - 1}
+              streaming={busy && index === history.length - 1}
+              onReplay={() => speak(message.content)}
+              onExplain={() => explain(index, history)}
+              onUseStarter={(starter) => setDraft(starter.replace(/\s*(\.\.\.|…)\s*$/, " "))}
+            />
+          ),
+        )}
       </ul>
 
       {hint && (
@@ -739,7 +926,7 @@ function Feedback({ topic, level, result, onAgain, onPick }) {
                   <p className="mt-3 text-[16px] text-bad line-through decoration-2">{c.original}</p>
                   <p className="mt-1 flex items-start gap-2 text-[19px] font-bold text-ink">
                     <span className="flex-1">{c.corrected}</span>
-                    <SpeakButton text={c.corrected} speaker="You" />
+                    <TutorSpeakButton text={c.corrected} />
                   </p>
                   {c.spanish && <p className="text-[14px] text-muted">{c.spanish}</p>}
                   {c.explanation && <p className="mt-2 text-[15px]">{c.explanation}</p>}
@@ -762,7 +949,7 @@ function Feedback({ topic, level, result, onAgain, onPick }) {
                   <p className="font-bold text-brand-ink">{b.en}</p>
                   <p className="text-[14px] text-muted">{b.es}</p>
                 </div>
-                <SpeakButton text={b.en} speaker="You" />
+                <TutorSpeakButton text={b.en} />
               </li>
             ))}
           </ul>
@@ -814,6 +1001,11 @@ export default function Talk() {
     if (model && model !== settings.model) setSettings({ ...settings, model });
   }, [status.models]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const voiceTarget = useMemo(
+    () => ({ base: status.mode === "server" ? status.base : null, tts: Boolean(status.tts) }),
+    [status.mode, status.base, status.tts],
+  );
+
   const ready = (status.mode === "server" || status.mode === "direct") && status.ollama && settings.model;
 
   const start = (t) => {
@@ -864,6 +1056,7 @@ export default function Talk() {
   return (
     <div>
       <Navigation />
+      <TutorVoiceContext.Provider value={voiceTarget}>
       <main className="page">
         <PageHeader
           title="Hablar"
@@ -940,6 +1133,7 @@ export default function Talk() {
           </>
         )}
       </main>
+      </TutorVoiceContext.Provider>
     </div>
   );
 }
