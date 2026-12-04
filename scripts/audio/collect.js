@@ -51,11 +51,21 @@ for (const phrase of phrases) {
 }
 
 // 2. Mini curso de conversación y trucos
-for (const block of conversationCourse) {
-  for (const piece of block.blocks) add(piece.english, DEFAULT_VOICE, `course-${block.id}`);
+for (const lesson of conversationCourse) {
+  const src = `course-${lesson.id}`;
+  for (const piece of lesson.blocks || []) add(piece.english, DEFAULT_VOICE, src);
+  addDialogue(lesson.dialogue, `${src}/dialogue`);
+  for (const task of lesson.practice || []) add(task.sample, LEARNER_VOICE, `${src}/practice`);
 }
+// Trucos cuyas respuestas de práctica son pronunciación figurada o deletreo: no se locutan
+const TRICKS_WITHOUT_SPOKEN_ANSWERS = [12, 23];
 for (const trick of tricks) {
-  for (const example of trick.examples || []) add(example.english, DEFAULT_VOICE, `trick-${trick.id}`);
+  const src = `trick-${trick.id}`;
+  for (const example of trick.examples || []) add(example.english, DEFAULT_VOICE, src);
+  for (const mistake of trick.commonMistakes || []) add(mistake.right, DEFAULT_VOICE, `${src}/mistakes`);
+  if (!TRICKS_WITHOUT_SPOKEN_ANSWERS.includes(trick.id)) {
+    for (const task of trick.practice || []) add(task.answer, DEFAULT_VOICE, `${src}/practice`);
+  }
 }
 
 // 3. Temario

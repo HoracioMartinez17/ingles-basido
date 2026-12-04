@@ -28,6 +28,7 @@ export const SPEAKER_VOICES = {
   Father: "am_fenrir",
   // Compañeros y otros personajes
   Staff: "af_sarah",
+  Colleague: "af_sarah",
   Receptionist: "af_sarah",
   Manager: "bf_isabella",
   Seller: "bm_lewis",
