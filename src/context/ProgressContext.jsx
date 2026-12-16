@@ -195,6 +195,16 @@ export const ProgressProvider = ({ children }) => {
     [updateItem],
   );
 
+  // Añade una tarjeta nueva al repaso espaciado (vence ya) sin contarla como acierto ni fallo.
+  // Si ya existía, no se toca: no se pierde lo que ya se había repasado.
+  const addToReview = useCallback(
+    (id) => {
+      const now = Date.now();
+      updateItem(id, (item) => (item.srs ? item : { ...item, srs: createDefaultCard(now) }));
+    },
+    [updateItem],
+  );
+
   // Capacidades "Puedo..." del currículo (p. ej. "explain-problem-offer-solution").
   const recordCanDo = useCallback((canDoId, success) => {
     const now = Date.now();
@@ -272,6 +282,7 @@ export const ProgressProvider = ({ children }) => {
       errorItemIds,
       reviewItem,
       recordAnswer,
+      addToReview,
       recordCanDo,
       resetProgress,
     }),
@@ -284,6 +295,7 @@ export const ProgressProvider = ({ children }) => {
       errorItemIds,
       reviewItem,
       recordAnswer,
+      addToReview,
       recordCanDo,
       resetProgress,
     ],

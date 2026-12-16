@@ -14,6 +14,7 @@ import { units } from "../data/curriculum";
 import { checkAnswer } from "../lib/answerCheck";
 import { useProgress } from "../context/ProgressContext";
 import { getTalkPieces } from "../lib/talkStore";
+import { getSongPieces } from "../lib/songStore";
 
 const SESSION_KEY = "english-waiter-daily-session-v1";
 export const MISSIONS_DONE_KEY = "english-waiter-missions-done-v1";
@@ -225,13 +226,19 @@ function buildPlan({ phrases, pieces = [], missions, reviewLimit, productionCoun
   };
 }
 
-// Correcciones de "Hablar" aún sin acertar (streak 0) que todavía no están en el plan de hoy
+// Correcciones de "Hablar" aún sin acertar (streak 0) y expresiones de canciones guardadas
+// hoy y aún sin repasar, que todavía no están en el plan de hoy
 function pendingTalkIds(plan, pieces, progress) {
   const inPlan = new Set(plan.reviewIds.map(String));
   return pieces
-    .filter((p) => p.source === "talk" && !inPlan.has(String(p.id)))
+    .filter((p) => (p.source === "talk" || p.source === "song") && !inPlan.has(String(p.id)))
     .filter((p) => {
       const item = progress.items[String(p.id)];
+      if (p.source === "song") {
+        // Recién guardada y sin repasar, o fallada practicando la canción y aún sin acertar
+        const failed = item?.errors?.length > 0 && (item.stats?.streak ?? 0) === 0;
+        return Boolean(item?.srs) && (item.srs.lastReviewedAt == null || failed);
+      }
       return item?.errors?.length > 0 && (item.stats?.streak ?? 0) === 0;
     })
     .map((p) => p.id);
@@ -256,8 +263,8 @@ export function useDailySession({
   productionCount = 6,
 } = {}) {
   const progress = useProgress();
-  // Piezas de misión + frases corregidas en las conversaciones con el tutor
-  const pieces = useMemo(() => piecesParam || [...missionPieces, ...getTalkPieces()], [piecesParam]);
+  // Piezas de misión + frases corregidas con el tutor + expresiones de tus canciones
+  const pieces = useMemo(() => piecesParam || [...missionPieces, ...getTalkPieces(), ...getSongPieces()], [piecesParam]);
   const [plan, setPlan] = useState(() =>
     loadPlan({ phrases, pieces, missions, reviewLimit, productionCount, progress }),
   );
