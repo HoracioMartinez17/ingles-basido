@@ -68,6 +68,13 @@ pip install nvidia-cublas-cu12 nvidia-cudnn-cu12
 
 o deja que use la CPU (con `small` va bien).
 
+Si al transcribir ves `open() got an unexpected keyword argument 'metadata_errors'`, tienes
+PyAV 19, que no es compatible con faster-whisper 1.2.x. Instala la versión anterior:
+
+```bash
+pip install "av<19"
+```
+
 ## Sin servidor: solo texto con Ollama directo
 
 Si no arrancas el servidor, la app intenta hablar con Ollama directamente
