@@ -5,7 +5,7 @@ import { formatTime } from "../../lib/songStore";
 
 const RATES = [0.75, 1];
 
-export default function SongPlayer({ song, yt, synced, onSync, onEdit }) {
+export default function SongPlayer({ song, yt, synced, big, onToggleSize, onSync, onEdit }) {
   const [rate, setRate] = useState(1);
 
   if (!song.youtubeId) {
@@ -60,7 +60,10 @@ export default function SongPlayer({ song, yt, synced, onSync, onEdit }) {
               </button>
             ))}
           </div>
-          <button type="button" className="link ml-auto text-[14px]" onClick={onSync}>
+          <button type="button" className="chip ml-auto hidden min-h-[36px] px-3 lg:inline-flex" onClick={onToggleSize}>
+            {big ? "Vídeo al lado" : "Vídeo grande"}
+          </button>
+          <button type="button" className="link text-[14px]" onClick={onSync}>
             {synced ? "Ajustar sincronía" : "Sincronizar letra"}
           </button>
         </div>

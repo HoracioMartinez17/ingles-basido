@@ -25,6 +25,8 @@ import {
   todayKey,
 } from "../lib/songStore";
 
+const BIG_VIDEO_KEY = "ingles-basido-song-big-video";
+
 function DayDots({ song }) {
   const days = new Set(practiceDays(song));
   const last7 = Array.from({ length: 7 }, (_, i) => {
@@ -83,6 +85,23 @@ export default function SongPractice() {
   const [editing, setEditing] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Vídeo grande: ocupa todo el ancho encima de los pasos
+  const [bigVideo, setBigVideo] = useState(() => {
+    try {
+      return window.localStorage.getItem(BIG_VIDEO_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleBigVideo = () =>
+    setBigVideo((v) => {
+      try {
+        window.localStorage.setItem(BIG_VIDEO_KEY, v ? "0" : "1");
+      } catch {
+        // sin almacenamiento
+      }
+      return !v;
+    });
   const ai = useLocalAi();
 
   // Cada paso puede engancharse al reloj del vídeo (bucles, pausas automáticas, sincronizar)
@@ -131,7 +150,7 @@ export default function SongPractice() {
   return (
     <div>
       <Navigation />
-      <main className="page">
+      <main className="page xl:max-w-7xl">
         <Link to="/canciones" className="link inline-flex items-center gap-1 text-[15px]">
           <Icon name="arrowLeft" size={18} /> Tus canciones
         </Link>
@@ -153,9 +172,21 @@ export default function SongPractice() {
           </p>
         )}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
-          <aside className="grid gap-4 lg:sticky lg:top-24">
-            <SongPlayer song={song} yt={yt} synced={synced} onSync={() => setSyncing(true)} onEdit={() => setEditing(true)} />
+        <div
+          className={`mt-6 grid gap-6 lg:items-start ${
+            bigVideo ? "" : "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+          }`}
+        >
+          <aside className={`grid gap-4 ${bigVideo ? "mx-auto w-full max-w-5xl" : "lg:sticky lg:top-24"}`}>
+            <SongPlayer
+              song={song}
+              yt={yt}
+              synced={synced}
+              big={bigVideo}
+              onToggleSize={toggleBigVideo}
+              onSync={() => setSyncing(true)}
+              onEdit={() => setEditing(true)}
+            />
             {syncing && song.youtubeId && !editing && <SyncPanel {...shared} onClose={() => setSyncing(false)} />}
           </aside>
 
