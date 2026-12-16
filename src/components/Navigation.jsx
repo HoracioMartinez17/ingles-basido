@@ -14,6 +14,7 @@ const PRIMARY = [
 ];
 
 const SECONDARY = [
+  { path: "/canciones", icon: "music", label: "Canciones", text: "Aprende con la música que te gusta" },
   { path: "/phrases", icon: "book", label: "Frases", text: "Catálogo de frases con audio" },
   { path: "/conversation-course", icon: "chat", label: "Conversación", text: "Piezas para no bloquearte" },
   { path: "/tricks", icon: "bulb", label: "Trucos", text: "Patrones de gramática" },
@@ -82,29 +83,31 @@ export default function Navigation() {
     };
   }, [moreOpen]);
 
-  const inSecondary = SECONDARY.some((item) => item.path === location.pathname);
+  const inSecondary = SECONDARY.some(
+    (item) => location.pathname === item.path || location.pathname.startsWith(`${item.path}/`),
+  );
   const deskLink = ({ isActive }) =>
-    `flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors ${
+    `flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold transition-colors ${
       isActive ? "bg-ink text-ground" : "text-muted hover:bg-sunken hover:text-ink"
     }`;
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-line bg-ground/90 backdrop-blur pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-5xl xl:max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Link to="/" aria-label="Ruta B1, inicio">
             <Logo />
           </Link>
-          <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Principal">
+          <nav className="ml-auto hidden items-center gap-1 xl:flex" aria-label="Principal">
             {[...PRIMARY, ...SECONDARY].map((item) => (
-              <NavLink key={item.path} to={item.path} end className={deskLink}>
+              <NavLink key={item.path} to={item.path} end={item.path === "/"} className={deskLink}>
                 {item.label}
               </NavLink>
             ))}
           </nav>
-          <nav className="ml-auto hidden items-center gap-1 md:flex lg:hidden" aria-label="Principal">
+          <nav className="ml-auto hidden items-center gap-1 md:flex xl:hidden" aria-label="Principal">
             {PRIMARY.map((item) => (
-              <NavLink key={item.path} to={item.path} end className={deskLink}>
+              <NavLink key={item.path} to={item.path} end={item.path === "/"} className={deskLink}>
                 {item.label}
               </NavLink>
             ))}
@@ -134,7 +137,7 @@ export default function Navigation() {
 
       {/* Hoja "Más" (móvil y tablet) */}
       {moreOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-50 xl:hidden">
           <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={() => setMoreOpen(false)} />
           <div
             ref={sheetRef}

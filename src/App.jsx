@@ -11,6 +11,8 @@ import Exam from "./screens/Exam";
 import Favorites from "./screens/Favorites";
 import Path from "./screens/Path";
 import Talk from "./screens/Talk";
+import Songs from "./screens/Songs";
+import SongPractice from "./screens/SongPractice";
 import { FavoritesProvider } from "./context/FavoritesContext";
 import { ProgressProvider } from "./context/ProgressContext";
 
@@ -31,6 +33,8 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/ruta" element={<Path />} />
             <Route path="/hablar" element={<Talk />} />
+            <Route path="/canciones" element={<Songs />} />
+            <Route path="/canciones/:id" element={<SongPractice />} />
             <Route path="/phrases" element={<Phrases />} />
             <Route path="/study" element={<Study />} />
             <Route path="/tricks" element={<Tricks />} />

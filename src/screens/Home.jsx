@@ -498,6 +498,7 @@ function SessionComplete({ summary, onRestart }) {
 
 const TOOLS = [
   { to: "/hablar", icon: "speak", label: "Hablar con el tutor", text: "Conversación libre con tu IA local" },
+  { to: "/canciones", icon: "music", label: "Aprender con canciones", text: "Huecos, cantar y expresiones de tus canciones" },
   { to: "/ruta", icon: "route", label: "Mi ruta", text: "Todas las misiones A1 → B1" },
   { to: "/study", icon: "cards", label: "Repasar", text: "Tarjetas por mazos" },
   { to: "/conversation-course", icon: "chat", label: "Conversación", text: "Piezas para no bloquearte" },
