@@ -13,6 +13,8 @@ import {
   transcribe,
 } from "../../lib/tutor";
 
+const ready = (yt) => yt.ready && !yt.error;
+
 function firstUsefulLine(song) {
   const withExpression = song.lines.findIndex((l) =>
     (song.expressions || []).some((e) => l.en.toLowerCase().includes(e.english.toLowerCase())),
@@ -49,10 +51,14 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
   const [error, setError] = useState(null);
   const recorderRef = useRef(null);
   const recognitionRef = useRef(null);
+  // Cada grabación (y cada cambio de línea o salida del paso) tiene su número:
+  // los resultados que llegan tarde de una grabación anterior se descartan.
+  const takeRef = useRef(0);
 
   const line = song.lines[index];
   const start = line?.t;
-  const end = lineEnd(song.lines, index);
+  // La última línea acaba con el vídeo
+  const end = lineEnd(song.lines, index) ?? (start != null && ready(yt) ? yt.controls.getDuration() : null);
   const canLoop = synced && song.youtubeId && start != null && end != null;
 
   useEffect(() => {
@@ -61,13 +67,16 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
       return undefined;
     }
     setTick((time) => {
-      if (time >= end + 0.15 || time < start - 1) yt.controls.seek(start);
+      // Al final del vídeo YouTube se detiene: se vuelve un poco antes de que acabe
+      const limit = lineEnd(song.lines, index) == null ? end - 0.5 : end + 0.15;
+      if (time >= limit || time < start - 1) yt.controls.seek(start);
     });
     return () => setTick(null);
-  }, [looping, canLoop, start, end, setTick, yt.controls]);
+  }, [looping, canLoop, start, end, setTick, yt.controls, song.lines, index]);
 
   useEffect(
     () => () => {
+      takeRef.current += 1;
       recorderRef.current?.state === "recording" && recorderRef.current.stop();
       recognitionRef.current?.stop();
     },
@@ -75,6 +84,8 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
   );
 
   const choose = (i) => {
+    if (recording) stopRecording();
+    takeRef.current += 1;
     setIndex(i);
     setTake(null);
     const l = song.lines[i];
@@ -95,12 +106,21 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
     setError(null);
     setTake(null);
     recognitionRef.current = null;
+    takeRef.current += 1;
+    const take = takeRef.current;
+    const current = () => take === takeRef.current;
+    let stream = null;
     try {
       if (looping) {
         setLooping(false);
         yt.controls.pause();
       }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Se salió del paso o se cambió de línea mientras se pedía permiso: soltar el micro
+      if (!current()) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const recorder = new MediaRecorder(stream);
       const chunks = [];
       let browserHeard = null;
@@ -112,7 +132,7 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
           },
           onEnd: (text) => {
             browserHeard = text || browserHeard;
-            setTake((t) => (t ? { ...t, heard: browserHeard || "", pending: false } : t));
+            if (current()) setTake((t) => (t ? { ...t, heard: browserHeard || "", pending: false } : t));
           },
           onError: () => {},
         });
@@ -121,14 +141,16 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        if (!current()) return;
         const url = URL.createObjectURL(blob);
         const canCheck = useWhisper || Boolean(recognitionRef.current);
         setTake({ url, heard: browserHeard, pending: canCheck && browserHeard == null });
         if (useWhisper) {
           try {
             const heard = await transcribe(ai.voice.base, blob);
-            setTake({ url, heard, pending: false });
+            if (current()) setTake({ url, heard, pending: false });
           } catch (err) {
+            if (!current()) return;
             setTake({ url, heard: null, pending: false });
             setError(`Whisper: ${err.message}`);
           }
@@ -138,7 +160,9 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
       recorderRef.current = recorder;
       setRecording(true);
     } catch {
-      setError("No se pudo usar el micrófono. Revisa los permisos del navegador.");
+      stream?.getTracks().forEach((track) => track.stop());
+      recognitionRef.current?.stop();
+      if (current()) setError("No se pudo usar el micrófono. Revisa los permisos del navegador.");
     }
   };
 
@@ -149,6 +173,7 @@ export default function SingStep({ song, complete, yt, setTick, ai, synced, onNe
   };
 
   if (!line) return null;
+
 
   return (
     <div>

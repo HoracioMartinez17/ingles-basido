@@ -161,7 +161,7 @@ export default function GapsStep({ song, complete, yt, setTick, synced, onNext }
   useEffect(() => {
     if (!finished || recorded) return;
     setRecorded(true);
-    complete("gaps", pct);
+    complete("gaps", { score: pct });
     (song.expressions || []).forEach((e) => {
       const words = new Set(e.english.split(/\s+/).map(normalizeWord));
       const touched = keys.filter((k) => {

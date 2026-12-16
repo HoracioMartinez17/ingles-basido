@@ -234,7 +234,11 @@ function pendingTalkIds(plan, pieces, progress) {
     .filter((p) => (p.source === "talk" || p.source === "song") && !inPlan.has(String(p.id)))
     .filter((p) => {
       const item = progress.items[String(p.id)];
-      if (p.source === "song") return item?.srs && item.srs.lastReviewedAt == null;
+      if (p.source === "song") {
+        // Recién guardada y sin repasar, o fallada practicando la canción y aún sin acertar
+        const failed = item?.errors?.length > 0 && (item.stats?.streak ?? 0) === 0;
+        return Boolean(item?.srs) && (item.srs.lastReviewedAt == null || failed);
+      }
       return item?.errors?.length > 0 && (item.stats?.streak ?? 0) === 0;
     })
     .map((p) => p.id);

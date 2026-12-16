@@ -90,12 +90,16 @@ export default function SongPractice() {
   const setTick = useCallback((fn) => {
     tickRef.current = fn;
   }, []);
-  const yt = useYouTube(song?.youtubeId, { onTick: (t) => tickRef.current?.(t) });
+  // Mientras se sincroniza, los pasos no pausan ni saltan el vídeo
+  const syncingRef = useRef(false);
+  syncingRef.current = syncing;
+  const yt = useYouTube(song?.youtubeId, { onTick: (t) => !syncingRef.current && tickRef.current?.(t) });
+  const [saveError, setSaveError] = useState(false);
 
   const update = useCallback((updater) => {
     setSongState((prev) => {
       const next = typeof updater === "function" ? updater(prev) : updater;
-      saveSong(next);
+      setSaveError(!saveSong(next));
       return next;
     });
   }, []);
@@ -142,6 +146,13 @@ export default function SongPractice() {
           <DayDots song={song} />
         </header>
 
+        {saveError && (
+          <p className="mt-4 rounded-xl bg-bad-soft px-4 py-3 font-semibold text-bad" role="alert">
+            No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado. Lo último que has hecho se
+            perderá al salir.
+          </p>
+        )}
+
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
           <aside className="grid gap-4 lg:sticky lg:top-24">
             <SongPlayer song={song} yt={yt} synced={synced} onSync={() => setSyncing(true)} onEdit={() => setEditing(true)} />
@@ -152,7 +163,13 @@ export default function SongPractice() {
             <SongForm
               song={song}
               onSave={(next) => {
-                update(next);
+                // Si no se puede guardar, el formulario sigue abierto con lo escrito
+                if (!saveSong(next)) {
+                  setSaveError(true);
+                  return;
+                }
+                setSaveError(false);
+                setSongState(next);
                 setEditing(false);
               }}
               onCancel={() => setEditing(false)}

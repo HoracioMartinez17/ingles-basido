@@ -106,7 +106,7 @@ function ExpressionCard({ expression, song, update, complete, ai }) {
       const clean = cleanSentence(raw, text);
       setResult(clean);
       progress.recordAnswer(expression.id, {
-        isCorrect: clean.verdict !== "wrong",
+        isCorrect: clean.verdict === "ok",
         source: "song-write",
         given: text,
         expected: clean.corrected,

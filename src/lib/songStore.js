@@ -115,6 +115,7 @@ export function parseYouTubeId(input) {
 
 // ───────────── Letra ─────────────
 
+const UNTRANSLATED = "—";
 const LRC_TIME = /\[(\d{1,2}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g;
 const SECTION = /^[[(](?:verse|chorus|pre-chorus|bridge|intro|outro|hook|refrain|estribillo|verso|puente)[^\])]*[\])]$/i;
 
@@ -124,6 +125,7 @@ export function parseLyrics(englishText, spanishText = "") {
   const lines = [];
   let section = null;
   let stanza = true;
+  let repeated = false;
   String(englishText || "")
     .replace(/\r/g, "")
     .split("\n")
@@ -148,20 +150,27 @@ export function parseLyrics(englishText, spanishText = "") {
         return;
       }
       const line = { en: text };
-      if (times.length) line.t = Math.round(times[0] * 100) / 100;
       if (section) line.section = section;
       else if (stanza && lines.length) line.stanza = true;
       section = null;
       stanza = false;
-      lines.push(line);
+      if (times.length > 1) repeated = true;
+      // En LRC una línea puede llevar varios tiempos (estribillo repetido): una línea por cada vez
+      (times.length ? times : [null]).forEach((t, k) => {
+        const copy = k === 0 ? { ...line } : { en: text };
+        if (t != null) copy.t = Math.round(t * 100) / 100;
+        lines.push(copy);
+      });
     });
+  if (repeated) lines.sort((a, b) => (a.t ?? Infinity) - (b.t ?? Infinity));
 
+  // "—" marca una línea sin traducir (así se conserva el orden al editar)
   const spanish = String(spanishText || "")
     .replace(/\r/g, "")
     .split("\n")
     .map((l) => l.replace(LRC_TIME, "").trim())
     .filter((l) => l && !SECTION.test(l));
-  if (spanish.length) lines.forEach((line, i) => spanish[i] && (line.es = spanish[i]));
+  if (spanish.length) lines.forEach((line, i) => spanish[i] && spanish[i] !== UNTRANSLATED && (line.es = spanish[i]));
   return { lines, spanishMismatch: spanish.length > 0 && spanish.length !== lines.length };
 }
 
@@ -176,7 +185,7 @@ export function lyricsToText(lines) {
 }
 
 export function translationToText(lines) {
-  return lines.some((l) => l.es) ? lines.map((l) => l.es || "").join("\n") : "";
+  return lines.some((l) => l.es) ? lines.map((l) => l.es || UNTRANSLATED).join("\n") : "";
 }
 
 function formatLrc(seconds) {
@@ -211,7 +220,7 @@ export function lineEnd(lines, i) {
 
 // ───────────── Huecos (estilo karaoke) ─────────────
 
-const WORD = /[A-Za-z][A-Za-z']*/g;
+const WORD = /[A-Za-z][A-Za-z'’‘]*/g;
 
 export function tokenize(text) {
   const tokens = [];

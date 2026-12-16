@@ -106,6 +106,7 @@ export function useYouTube(videoId, { onTick } = {}) {
       if (play) call("playVideo");
     },
     getTime: () => call("getCurrentTime") ?? time,
+    getDuration: () => call("getDuration") || null,
     setRate: (rate) => call("setPlaybackRate", rate),
   };
 
